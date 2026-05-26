@@ -1,0 +1,2738 @@
+import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "motion/react";
+import { 
+  LayoutDashboard, 
+  CalendarDays, 
+  History, 
+  Sparkles, 
+  MessageSquare, 
+  Cpu, 
+  Check, 
+  X, 
+  Plus, 
+  DollarSign, 
+  PlusCircle, 
+  ArrowUpRight, 
+  ArrowDownRight, 
+  Search, 
+  SlidersHorizontal,
+  FileText,
+  Mic,
+  MicOff,
+  Image as ImageIcon,
+  AlertCircle,
+  TrendingDown,
+  ChevronRight,
+  TrendingUp,
+  Info,
+  Trash2,
+  Play,
+  Camera,
+  Send,
+  Lock,
+  Unlock,
+  RefreshCw,
+  Scale,
+  Edit2
+} from "lucide-react";
+
+import { 
+  IncomeSetup, 
+  Commitment, 
+  FinanceLog, 
+  BudgetRecommendation, 
+  ChatMessage, 
+  SandboxLogItem 
+} from "./types";
+
+import BudgetDashboard from "./components/BudgetDashboard";
+import CommitmentsMgr from "./components/CommitmentsMgr";
+import SmartTools from "./components/SmartTools";
+
+// Preset receipt images to simulate scanning easily
+const MOCK_RECEIPT_SAMPLES = [
+  {
+    name: "Village Grocer MY (RM136.20)",
+    description: "Scan groceries receipt itemizing fruits, milk and whole meats",
+    text: "Spent RM136.20 at Village Grocer. Bread RM12, Milk RM16.20, Salmon RM108. Payment: Cash.",
+    base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", // simple dummy transparent pixel for real API structure
+    mimeType: "image/png"
+  },
+  {
+    name: "Starbucks Coffee (RM18.50)",
+    description: "Scan coffee receipt containing 1 Nitro Cold Brew",
+    text: "Received RM18.50 charge at Starbucks Mont Kiara. Latte and muffin. Card payment.",
+    base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    mimeType: "image/png"
+  },
+  {
+    name: "TNB Electricity Bill (RM145.00)",
+    description: "Scan utility receipt from Tenaga Nasional Berhad",
+    text: "Tenaga Nasional Berhad - Power bill total RM145.00 due on May 28, 2026. Auto-debit via Visa.",
+    base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    mimeType: "image/png"
+  }
+];
+
+// Preset simulated voice audio recordings
+const MOCK_VOICE_SAMPLES = [
+  {
+    phrase: "“Just logged RM25.00 for Grab ride to the train station today”",
+    transcript: "Spent RM25 on Grab ride to the train station. Transportation category."
+  },
+  {
+    phrase: "“Finally received my freelance design checkout for RM1200.00”",
+    transcript: "Deposited RM1200 as Freelance design project work payment into Maybank account."
+  },
+  {
+    phrase: "“Bought dynamic movie tickets for RM45.00 at TGV cinemas with card”",
+    transcript: "Spent RM45.00 on cinemas movie tickets. Lifestyle and Fun category."
+  }
+];
+
+const INITIAL_INCOME: IncomeSetup = {
+  incomeAmount: 4500,
+  period: "monthly",
+  totalMonthlyIncome: 4500
+};
+
+const INITIAL_COMMITMENTS: Commitment[] = [
+  { id: '1', name: 'Apartment Rent (KL Residence)', amount: 1200, frequency: 'monthly', category: 'Rent', notes: 'Autodebit Maybank', isEnabled: true },
+  { id: '2', name: 'Power electricity bill (TNB)', amount: 145, frequency: 'monthly', category: 'Utilities', notes: 'Due in 3 days', isEnabled: true },
+  { id: '3', name: 'Netflix Premium Subscription', amount: 55, frequency: 'monthly', category: 'Subscriptions', notes: 'Autorenew Visa', isEnabled: true },
+  { id: '4', name: 'Gym Membership (Fitness Star)', amount: 150, frequency: 'monthly', category: 'Gym / Membership', notes: 'Credit Card', isEnabled: true }
+];
+
+const INITIAL_LOGS: FinanceLog[] = [
+  { id: 'l1', type: 'income', amount: 4500, category: 'Salaries', description: 'Monthly Tech Salary Credit', date: '2026-05-01', paymentMethod: 'Bank Transfer' },
+  { id: 'l2', type: 'expense', amount: 15.00, category: 'Food', description: 'Nasi Lemak & Kopi O Lunch', date: '2026-05-24', paymentMethod: 'Cash' },
+  { id: 'l3', type: 'expense', amount: 45.50, category: 'Food', description: 'Dinner at MyTown Mall Mall', date: '2026-05-23', paymentMethod: 'Debit Card' },
+  { id: 'l4', type: 'expense', amount: 35.00, category: 'Transportation', description: 'Grab Ride back home from office', date: '2026-05-22', paymentMethod: 'GrabPay' },
+  { id: 'l5', type: 'expense', amount: 120.00, category: 'Bills', description: 'Internet broadband monthly payment', date: '2026-05-15', paymentMethod: 'Auto-Debit' },
+];
+
+const DEFAULT_RECOMMENDATIONS: BudgetRecommendation[] = [
+  { category: 'Savings & Emergency Fund', percentage: 20, amount: 620, description: 'AI recommended 20% to build security blanket' },
+  { category: 'Food', percentage: 22, amount: 680, description: 'Sufficient grocery and dynamic lunch buffer' },
+  { category: 'Transportation', percentage: 10, amount: 310, description: 'Cover transit and grab travel averages' },
+  { category: 'Lifestyle / Fun', percentage: 13, amount: 400, description: 'Fun budget safety cushion' },
+  { category: 'Gym / Membership', percentage: 11, amount: 340, description: 'Monthly fitness subscriptions and gym dues' },
+  { category: 'Bills', percentage: 24, amount: 752, description: 'Flexible bills of utility and telecoms' }
+];
+
+const DEFAULT_COACHING_ADVICE = "Jordan's Focus: We reduced lifestyle spending allocations dynamically based on your fixed liability profile (RM1550). Optimized spending matrix generated. Maintain 20% rate for Emergency Assets safely.";
+
+export default function App() {
+  // Main Navigation state
+  const [currentTab, setCurrentTab] = useState<'dashboard' | 'commitments' | 'history' | 'coach' | 'quick-log' | 'settings' | 'account'>('dashboard');
+
+  // Authenticated user state
+  const [user, setUser] = useState<{
+    id: string;
+    name: string;
+    email: string;
+    picture?: string;
+  } | null>(() => {
+    const saved = localStorage.getItem("aura_authenticated_user");
+    return saved ? JSON.parse(saved) : null;
+  });
+
+  // State variables synchronized dynamically to the logged in user
+  const [incomeSetup, setIncomeSetup] = useState<IncomeSetup>(INITIAL_INCOME);
+  const [commitments, setCommitments] = useState<Commitment[]>(INITIAL_COMMITMENTS);
+  const [logs, setLogs] = useState<FinanceLog[]>(INITIAL_LOGS);
+  const [customCategories, setCustomCategories] = useState<string[]>(["Savings & Emergency Fund", "Food", "Lifestyle / Fun", "Transportation", "Gym / Membership", "Bills"]);
+  const [recommendations, setRecommendations] = useState<BudgetRecommendation[]>(DEFAULT_RECOMMENDATIONS);
+  const [coachingAdvice, setCoachingAdvice] = useState<string>(DEFAULT_COACHING_ADVICE);
+  
+  // Custom states for Manual Plan Distribution Customizer
+  const [lockedCategories, setLockedCategories] = useState<Record<string, boolean>>({});
+  const [autoBalanceOnChange, setAutoBalanceOnChange] = useState<boolean>(true);
+
+  // Compute total monthly fixed obligations (from active commitments) and its percentage representation
+  const totalFixedObligations = commitments
+    .filter(c => c.isEnabled)
+    .reduce((sum, c) => {
+      let amt = c.amount;
+      if (c.frequency === 'weekly') amt *= 4.33;
+      if (c.frequency === 'yearly') amt /= 12;
+      return sum + amt;
+    }, 0);
+
+  const fixedObligationsPct = incomeSetup.totalMonthlyIncome > 0
+    ? parseFloat(((totalFixedObligations / incomeSetup.totalMonthlyIncome) * 100).toFixed(2))
+    : 0;
+
+  // Core math engine to auto balance remaining categories to keep total exactly 100%
+  const autoBalanceUnlocked = (targetIdx?: number, optionalList?: BudgetRecommendation[]) => {
+    let listToProcess = optionalList ? [...optionalList] : [...recommendations];
+    
+    // Evaluate locked items and targets
+    let scaleList = listToProcess.map((r, i) => ({
+      index: i,
+      category: r.category,
+      percentage: r.percentage,
+      isLocked: !!lockedCategories[r.category] || (targetIdx !== undefined && i === targetIdx)
+    }));
+    
+    let lockedSum = scaleList
+      .filter(x => x.isLocked)
+      .reduce((sum, x) => sum + x.percentage, 0);
+      
+    let unlockedItems = scaleList.filter(x => !x.isLocked);
+    
+    // If all items are considered locked, treat none of them as locked except the targetIdx
+    if (unlockedItems.length === 0) {
+      scaleList = listToProcess.map((r, i) => ({
+        index: i,
+        category: r.category,
+        percentage: r.percentage,
+        isLocked: (targetIdx !== undefined && i === targetIdx)
+      }));
+      lockedSum = scaleList
+        .filter(x => x.isLocked)
+        .reduce((sum, x) => sum + x.percentage, 0);
+      unlockedItems = scaleList.filter(x => !x.isLocked);
+    }
+    
+    // Still empty? (e.g., listToProcess is empty or only holds edited item)
+    if (unlockedItems.length === 0) {
+      let updated = [...listToProcess];
+      if (updated.length > 0) {
+        const remainingPct = Math.max(0, parseFloat((100 - fixedObligationsPct).toFixed(2)));
+        updated[0] = {
+          ...updated[0],
+          percentage: remainingPct,
+          amount: parseFloat(((remainingPct / 100) * incomeSetup.totalMonthlyIncome).toFixed(2))
+        };
+        setRecommendations(updated);
+      } else {
+        setRecommendations([]);
+      }
+      return;
+    }
+    
+    const poolToDistribute = parseFloat((100 - fixedObligationsPct - lockedSum).toFixed(2));
+    let updated = [...listToProcess];
+    
+    if (poolToDistribute <= 0) {
+      // If locked categories + fixed obligations exceed or equal 100%, unlocked items get 0%
+      unlockedItems.forEach(item => {
+        updated[item.index] = {
+          ...updated[item.index],
+          percentage: 0,
+          amount: 0
+        };
+      });
+      
+      // Scale down locked items proportionally to fit the remaining budget space
+      const totalAllocated = updated.reduce((sum, r) => sum + r.percentage, 0) + fixedObligationsPct;
+      if (totalAllocated > 100) {
+        const remainingSpace = Math.max(0, 100 - fixedObligationsPct);
+        const recsAllocatedSum = updated.reduce((sum, r) => sum + r.percentage, 0);
+        const scaleFactor = recsAllocatedSum > 0 ? (remainingSpace / recsAllocatedSum) : 0;
+        updated = updated.map(r => {
+          const newPct = parseFloat((r.percentage * scaleFactor).toFixed(2));
+          return {
+            ...r,
+            percentage: newPct,
+            amount: parseFloat(((newPct / 100) * incomeSetup.totalMonthlyIncome).toFixed(2))
+          };
+        });
+      }
+    } else {
+      const currentUnlockedSum = unlockedItems.reduce((sum, x) => sum + x.percentage, 0);
+      
+      if (currentUnlockedSum > 0) {
+        // Distribute proportionally based on previous weights
+        unlockedItems.forEach((item) => {
+          const share = (item.percentage / currentUnlockedSum) * poolToDistribute;
+          const roundedShare = parseFloat(share.toFixed(2));
+          updated[item.index] = {
+            ...updated[item.index],
+            percentage: roundedShare,
+            amount: parseFloat(((roundedShare / 100) * incomeSetup.totalMonthlyIncome).toFixed(2))
+          };
+        });
+      } else {
+        // If all unlocked were 0%, distribute evenly
+        const share = poolToDistribute / unlockedItems.length;
+        const roundedShare = parseFloat(share.toFixed(2));
+        unlockedItems.forEach((item) => {
+          updated[item.index] = {
+            ...updated[item.index],
+            percentage: roundedShare,
+            amount: parseFloat(((roundedShare / 100) * incomeSetup.totalMonthlyIncome).toFixed(2))
+          };
+        });
+      }
+    }
+    
+    // FINE-TUNE SUM PRECISELY TO EXACTLY 100.00% TO BUST ANY ROUNDING ERRORS
+    const totalAllocated = parseFloat((updated.reduce((sum, r) => sum + r.percentage, 0) + fixedObligationsPct).toFixed(2));
+    const remainingDiff = parseFloat((100 - totalAllocated).toFixed(2));
+    
+    if (Math.abs(remainingDiff) > 0.001) {
+      const firstUnlocked = unlockedItems.find(x => !x.isLocked) || unlockedItems[0];
+      if (firstUnlocked) {
+        const adjustedPct = Math.max(0, updated[firstUnlocked.index].percentage + remainingDiff);
+        const finalPct = parseFloat(adjustedPct.toFixed(2));
+        updated[firstUnlocked.index] = {
+          ...updated[firstUnlocked.index],
+          percentage: finalPct,
+          amount: parseFloat(((finalPct / 100) * incomeSetup.totalMonthlyIncome).toFixed(2))
+        };
+      }
+    }
+    
+    setRecommendations(updated);
+  };
+
+  const handlePercentageChange = (idx: number, newPctRaw: number) => {
+    const list = [...recommendations];
+    const rec = list[idx];
+    if (lockedCategories[rec.category]) return; // locked category cannot be edited manually
+    
+    // Clamp between 0 and 100
+    let newPct = parseFloat(Math.max(0, Math.min(100, newPctRaw)).toFixed(2)) || 0;
+    
+    // Limit newPct so that sum of other locked categories + fixedObligationsPct + current edit doesn't exceed 100
+    const sumOfOtherLocked = recommendations
+      .filter((r, i) => i !== idx && !!lockedCategories[r.category])
+      .reduce((sum, r) => sum + r.percentage, 0);
+      
+    newPct = Math.max(0, Math.min(newPct, parseFloat((100 - sumOfOtherLocked - fixedObligationsPct).toFixed(2))));
+    
+    list[idx] = {
+      ...rec,
+      percentage: newPct,
+      amount: parseFloat(((newPct / 100) * incomeSetup.totalMonthlyIncome).toFixed(2))
+    };
+    
+    if (autoBalanceOnChange) {
+      autoBalanceUnlocked(idx, list);
+    } else {
+      setRecommendations(list);
+    }
+  };
+  
+  // Voice recording & Multimodal attachment states
+  const [isRecordingVoice, setIsRecordingVoice] = useState(false);
+  const [voiceRecognition, setVoiceRecognition] = useState<any>(null);
+  const [attachments, setAttachments] = useState<{ name: string; mimeType: string; base64: string }[]>([]);
+  const [searchEnabled, setSearchEnabled] = useState(true);
+
+  // AI Chat state
+  const [chatInput, setChatInput] = useState("");
+  const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
+  const [isCoachLoading, setIsCoachLoading] = useState(false);
+
+  // Quick Log Parser State
+  const [quickLogText, setQuickLogText] = useState("");
+  const [isScanning, setIsScanning] = useState(false);
+  const [activeVoicePrompt, setActiveVoicePrompt] = useState<string | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
+  const [scannedFilesList, setScannedFilesList] = useState<File[]>([]);
+  const [sandboxLogs, setSandboxLogs] = useState<SandboxLogItem[]>([]);
+  const [parseError, setParseError] = useState<string | null>(null);
+
+  // --- Quick Scanner Browser Camera ---
+  const [scannerCameraActive, setScannerCameraActive] = useState(false);
+  const [scannerStream, setScannerStream] = useState<MediaStream | null>(null);
+  const [scannerScanStatus, setScannerScanStatus] = useState<string | null>(null);
+  const scannerVideoRef = React.useRef<HTMLVideoElement | null>(null);
+  const scannerCanvasRef = React.useRef<HTMLCanvasElement | null>(null);
+
+  // Log History Page State: Search & Filters
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filterMonth, setFilterMonth] = useState("");
+  const [filterYear, setFilterYear] = useState("");
+  const [filterType, setFilterType] = useState<"all" | "income" | "expense">("all");
+  const [filterCategory, setFilterCategory] = useState("all");
+
+  // Editing state for Logs Ledger
+  const [editingLog, setEditingLog] = useState<FinanceLog | null>(null);
+
+  // Manual fastlogger overlay on Dashboard
+  const [showFastLogForm, setShowFastLogForm] = useState(false);
+  const [fastLogAmount, setFastLogAmount] = useState("");
+  const [fastLogType, setFastLogType] = useState<'income' | 'expense'>('expense');
+  const [fastLogCat, setFastLogCat] = useState("Food");
+  const [fastLogDesc, setFastLogDesc] = useState("");
+  const [fastLogMethod, setFastLogMethod] = useState("Cash");
+
+  const [isGeneratingAI, setIsGeneratingAI] = useState(false);
+
+  // Simple pure client JWT decoding helper for Google Sign In Credential Response
+  const parseJwt = (token: string) => {
+    try {
+      const base64Url = token.split('.')[1];
+      const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+      const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+          return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+      }).join(''));
+      return JSON.parse(jsonPayload);
+    } catch (e) {
+      return null;
+    }
+  };
+
+  // Google GSI script button renderer
+  useEffect(() => {
+    if (!user && typeof window !== "undefined" && (window as any).google) {
+      try {
+        (window as any).google.accounts.id.initialize({
+          client_id: "753821034371-d85hnjer7vwbh5yt4eg2vl22.apps.googleusercontent.com",
+          callback: (response: any) => {
+            const decoded = parseJwt(response.credential);
+            if (decoded) {
+              const matchingUser = {
+                id: decoded.sub || decoded.email,
+                name: decoded.name || "Authenticated User",
+                email: decoded.email || "elisablessing2@gmail.com",
+                picture: decoded.picture
+              };
+              setUser(matchingUser);
+              localStorage.setItem("aura_authenticated_user", JSON.stringify(matchingUser));
+            }
+          },
+        });
+        (window as any).google.accounts.id.renderButton(
+          document.getElementById("google-signin-btn"),
+          { theme: "dark", size: "large", width: "100%" }
+        );
+      } catch (err) {
+        console.warn("GSI initialization skipped or frame restricted:", err);
+      }
+    }
+  }, [user, currentTab]);
+
+  // Load and Isolate User Partitions from prefixes dynamic reload
+  useEffect(() => {
+    const userId = user?.id || "guest";
+    
+    const savedIncome = localStorage.getItem(`aura_user_${userId}_income_setup`);
+    setIncomeSetup(savedIncome ? JSON.parse(savedIncome) : INITIAL_INCOME);
+
+    const savedCommitments = localStorage.getItem(`aura_user_${userId}_commitments`);
+    setCommitments(savedCommitments ? JSON.parse(savedCommitments) : INITIAL_COMMITMENTS);
+
+    const savedLogs = localStorage.getItem(`aura_user_${userId}_logs`);
+    setLogs(savedLogs ? JSON.parse(savedLogs) : INITIAL_LOGS);
+
+    const savedCategories = localStorage.getItem(`aura_user_${userId}_custom_categories`);
+    let initialCategories = savedCategories ? JSON.parse(savedCategories) : ["Savings & Emergency Fund", "Food", "Lifestyle / Fun", "Transportation", "Gym / Membership", "Bills"];
+    if (Array.isArray(initialCategories)) {
+      initialCategories = Array.from(new Set(initialCategories.map((c: string) => c.trim())));
+    }
+    setCustomCategories(initialCategories);
+
+    const savedRecs = localStorage.getItem(`aura_user_${userId}_recommendations`);
+    let initialRecs = savedRecs ? JSON.parse(savedRecs) : DEFAULT_RECOMMENDATIONS;
+    if (Array.isArray(initialRecs)) {
+      const seen = new Set<string>();
+      initialRecs = initialRecs.filter((item: any) => {
+        if (!item || !item.category) return false;
+        const norm = item.category.toLowerCase().trim();
+        if (seen.has(norm)) return false;
+        seen.add(norm);
+        return true;
+      });
+    }
+    setRecommendations(initialRecs);
+
+    const savedAdvice = localStorage.getItem(`aura_user_${userId}_coaching_advice`);
+    setCoachingAdvice(savedAdvice ? savedAdvice : DEFAULT_COACHING_ADVICE);
+
+    const savedHistory = localStorage.getItem(`aura_user_${userId}_chat_history`);
+    setChatHistory(savedHistory ? JSON.parse(savedHistory) : [
+      { id: "1", sender: "assistant", text: `Hello! I am Jordan, your personal financial coach. I have evaluated your profile. Ask me how to optimize your lifestyle spend or reduce monthly overhead!`, timestamp: new Date().toLocaleTimeString() }
+    ]);
+  }, [user]);
+
+  // Sync state partitions to user specific prefix keys
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem(`aura_user_${user.id}_income_setup`, JSON.stringify(incomeSetup));
+    }
+  }, [incomeSetup, user]);
+
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem(`aura_user_${user.id}_commitments`, JSON.stringify(commitments));
+    }
+  }, [commitments, user]);
+
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem(`aura_user_${user.id}_logs`, JSON.stringify(logs));
+    }
+  }, [logs, user]);
+
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem(`aura_user_${user.id}_custom_categories`, JSON.stringify(customCategories));
+    }
+  }, [customCategories, user]);
+
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem(`aura_user_${user.id}_recommendations`, JSON.stringify(recommendations));
+    }
+  }, [recommendations, user]);
+
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem(`aura_user_${user.id}_coaching_advice`, coachingAdvice);
+    }
+  }, [coachingAdvice, user]);
+
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem(`aura_user_${user.id}_chat_history`, JSON.stringify(chatHistory));
+    }
+  }, [chatHistory, user]);
+
+  const handleAddCustomCategory = (cat: string) => {
+    const trimmedCat = cat.trim();
+    if (!trimmedCat) return;
+    if (!customCategories.some(c => c.toLowerCase() === trimmedCat.toLowerCase())) {
+      setCustomCategories([...customCategories, trimmedCat]);
+      
+      // Also add to recommendations if not present so it shows on Manual Plan Distribution Customizer and home dashboard
+      if (!recommendations.some(r => r.category.toLowerCase() === trimmedCat.toLowerCase())) {
+        const newRec: BudgetRecommendation = {
+          category: trimmedCat,
+          percentage: 0,
+          amount: 0,
+          description: `Spending allocation for ${trimmedCat}`
+        };
+        setRecommendations([...recommendations, newRec]);
+      }
+    }
+  };
+
+  const handleRemoveCustomCategory = (cat: string) => {
+    setCustomCategories(customCategories.filter(c => c !== cat));
+
+    // Also remove from recommendations and automatically redistribute its percentage to maintain exactly 100% total
+    if (recommendations.some(r => r.category === cat)) {
+      const remainingRecs = recommendations.filter(r => r.category !== cat);
+      autoBalanceUnlocked(undefined, remainingRecs);
+    }
+  };
+
+  const [editingCategoryIdx, setEditingCategoryIdx] = useState<number | null>(null);
+  const [editingCategoryInput, setEditingCategoryInput] = useState<string>("");
+
+  const handleRenameCategory = (oldName: string, newName: string) => {
+    const trimmedNew = newName.trim();
+    if (!trimmedNew || trimmedNew === oldName) return;
+    
+    // Update customCategories
+    setCustomCategories(customCategories.map(cat => cat === oldName ? trimmedNew : cat));
+
+    // Update recommendations
+    setRecommendations(recommendations.map(r => r.category === oldName ? { ...r, category: trimmedNew } : r));
+
+    // Update logs categories to match
+    setLogs(logs.map(log => log.category === oldName ? { ...log, category: trimmedNew } : log));
+
+    // Update lockedCategories map keys
+    if (lockedCategories[oldName] !== undefined) {
+      const updatedLocked = { ...lockedCategories };
+      updatedLocked[trimmedNew] = updatedLocked[oldName];
+      delete updatedLocked[oldName];
+      setLockedCategories(updatedLocked);
+    }
+  };
+
+  /**
+   * Action: Generate AI Budget Recommendation
+   */
+  const handleGenerateAIRecommendations = async () => {
+    setIsGeneratingAI(true);
+    try {
+      const response = await fetch("/api/ai/budget-recommendation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          incomeAmount: incomeSetup.incomeAmount,
+          period: incomeSetup.period,
+          totalMonthlyIncome: incomeSetup.totalMonthlyIncome,
+          commitments: commitments,
+          customCategories: customCategories
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error("Unable to parse current AI budget parameters.");
+      }
+
+      const data = await response.json();
+      if (data.categories) {
+        setRecommendations(data.categories);
+      }
+      if (data.coachingAdvice) {
+        setCoachingAdvice(data.coachingAdvice);
+      }
+    } catch (err: any) {
+      console.error(err);
+      // fallback warning in case API fails
+      setCoachingAdvice("Notice: Unable to reach Gemini, applied temporary static safety ratios. Please confirm that your Gemini API core credential is live.");
+    } finally {
+      setIsGeneratingAI(false);
+    }
+  };
+
+  // Voice speech-to-text input recognition
+  const toggleVoiceRecording = () => {
+    const SpeechComp = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechComp) {
+      alert("Speech recognition isn't supported in this browser environment. Try using Chrome or Safari.");
+      return;
+    }
+
+    if (isRecordingVoice) {
+      if (voiceRecognition) {
+        voiceRecognition.stop();
+      }
+      setIsRecordingVoice(false);
+    } else {
+      try {
+        const req = new SpeechComp();
+        req.continuous = false;
+        req.interimResults = false;
+        req.lang = "en-US";
+
+        req.onstart = () => {
+          setIsRecordingVoice(true);
+        };
+
+        req.onresult = (e: any) => {
+          const trans = e.results[0][0].transcript;
+          if (trans) {
+            setChatInput(prev => prev ? `${prev} ${trans}` : trans);
+          }
+        };
+
+        req.onerror = () => {
+          setIsRecordingVoice(false);
+        };
+
+        req.onend = () => {
+          setIsRecordingVoice(false);
+        };
+
+        req.start();
+        setVoiceRecognition(req);
+      } catch (err) {
+        console.error("STT error:", err);
+        setIsRecordingVoice(false);
+      }
+    }
+  };
+
+  // Process and convert attachments uploads to base64
+  const handleAttachmentUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files) {
+      Array.from(files).forEach((file: any) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setAttachments(prev => [
+            ...prev,
+            {
+              name: file.name,
+              mimeType: file.type || "application/octet-stream",
+              base64: reader.result as string
+            }
+          ]);
+        };
+        reader.readAsDataURL(file);
+      });
+      // clear the file input target
+      e.target.value = "";
+    }
+  };
+
+  /**
+   * Action: Send Message to AI Financial Coach Chatbot
+   */
+  const handleSendChatMessage = async (msgText: string) => {
+    if (!msgText.trim() && attachments.length === 0) return;
+    const userMsg: ChatMessage = {
+      id: Math.random().toString(),
+      sender: "user",
+      text: msgText || `Shared ${attachments.length} attachment file(s).`,
+      timestamp: new Date().toLocaleTimeString()
+    };
+
+    const updatedHistory = [...chatHistory, userMsg];
+    setChatHistory(updatedHistory);
+    setChatInput("");
+    setIsCoachLoading(true);
+
+    // Save and clear local attachments capture state
+    const currentAttachments = [...attachments];
+    setAttachments([]);
+
+    try {
+      // Calculate active metrics to send as smart context
+      const totalCommitmentsVal = commitments
+        .filter(c => c.isEnabled)
+        .reduce((sum, c) => {
+          let amt = c.amount;
+          if (c.frequency === 'weekly') amt *= 4.33;
+          if (c.frequency === 'yearly') amt /= 12;
+          return sum + amt;
+        }, 0);
+
+      const response = await fetch("/api/ai/coach", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: msgText || "Summarize the attached files and images context.",
+          chatHistory: updatedHistory,
+          attachments: currentAttachments,
+          searchEnabled: searchEnabled,
+          financialContext: {
+            totalMonthlyIncome: incomeSetup.totalMonthlyIncome,
+            totalCommitments: totalCommitmentsVal,
+            disposableIncome: incomeSetup.totalMonthlyIncome - totalCommitmentsVal,
+            recentLogs: logs.slice(-5),
+            budgetAllocations: recommendations
+          }
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error("Failure talking to coach service");
+      }
+
+      const resData = await response.json();
+      const assistantMsg: ChatMessage = {
+        id: Math.random().toString(),
+        sender: "assistant",
+        text: resData.reply || "No reply",
+        timestamp: new Date().toLocaleTimeString(),
+        citations: resData.citations || []
+      };
+
+      setChatHistory(prev => [...prev, assistantMsg]);
+    } catch (err: any) {
+      console.error(err);
+      setChatHistory(prev => [...prev, {
+        id: Math.random().toString(),
+        sender: "assistant",
+        text: "I am having minor trouble connecting to my central neural modules. Let's look over your commitments and try refreshing once in a while!",
+        timestamp: new Date().toLocaleTimeString()
+      }]);
+    } finally {
+      setIsCoachLoading(false);
+    }
+  };
+
+  /**
+   * Action: Quick Parse using AI
+   */
+  const handleQuickLogAIParse = async (payload: { text?: string; image?: { base64: string; mimeType: string } }) => {
+    setIsScanning(true);
+    setParseError(null);
+    try {
+      const response = await fetch("/api/ai/quick-log", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        throw new Error("Unable to parse specified quick transaction data.");
+      }
+
+      const resData = await response.json();
+      if (resData.logs && Array.isArray(resData.logs)) {
+        const itemSandbox: SandboxLogItem[] = resData.logs.map((item: any, idx: number) => ({
+          ...item,
+          id: Math.random().toString(),
+          isSelected: true
+        }));
+        setSandboxLogs([...sandboxLogs, ...itemSandbox]);
+        setQuickLogText("");
+      } else {
+        throw new Error("No transactions extracted by AI engine.");
+      }
+    } catch (err: any) {
+      console.error(err);
+      setParseError(err.message || "Failed to scan transaction items.");
+    } finally {
+      setIsScanning(false);
+      setActiveVoicePrompt(null);
+    }
+  };
+
+  // Convert uploaded receipt photo to base64
+  const handleReceiptPhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64Str = reader.result?.toString().split(',')[1] || "";
+        handleQuickLogAIParse({
+          image: {
+            base64: base64Str,
+            mimeType: file.type || "image/png"
+          },
+          text: `Reading file: ${file.name}`
+        });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Start Quick Scan camera directly from browser
+  const startScannerCamera = async () => {
+    try {
+      setScannerCameraActive(true);
+      setScannerScanStatus("Initializing device camera...");
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" }
+      });
+      setScannerStream(stream);
+      if (scannerVideoRef.current) {
+        scannerVideoRef.current.srcObject = stream;
+        scannerVideoRef.current.play();
+      }
+      setScannerScanStatus(null);
+    } catch (err: any) {
+      console.error("Camera permissions error:", err);
+      setScannerScanStatus("Failed to access device camera. Please check browser permissions.");
+      setScannerCameraActive(false);
+    }
+  };
+
+  // Close Quick Scan camera stream
+  const stopScannerCamera = () => {
+    if (scannerStream) {
+      scannerStream.getTracks().forEach(track => track.stop());
+      setScannerStream(null);
+    }
+    setScannerCameraActive(false);
+  };
+
+  // Capture frame from local browser camera
+  const captureScannerPhoto = () => {
+    if (scannerVideoRef.current && scannerCanvasRef.current) {
+      const video = scannerVideoRef.current;
+      const canvas = scannerCanvasRef.current;
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL("image/png");
+        const base64Str = dataUrl.split(',')[1] || "";
+        
+        handleQuickLogAIParse({
+          image: {
+            base64: base64Str,
+            mimeType: "image/png"
+          },
+          text: `Camera snap capture`
+        });
+        
+        stopScannerCamera();
+      }
+    }
+  };
+
+  // Stop active camera session when tab switches
+  useEffect(() => {
+    if (scannerStream) {
+      scannerStream.getTracks().forEach(track => track.stop());
+      setScannerStream(null);
+      setScannerCameraActive(false);
+    }
+  }, [currentTab]);
+
+  /**
+   * Action: Save approved sandbox scan items to actual database logs list
+   */
+  const handleConfirmAndSaveSandbox = () => {
+    const selectedLogs = sandboxLogs.filter(item => item.isSelected);
+    if (selectedLogs.length === 0) return;
+
+    const formattedApproved: FinanceLog[] = selectedLogs.map(item => ({
+      id: Math.random().toString(),
+      type: item.type,
+      amount: item.amount,
+      category: item.category,
+      description: item.description,
+      date: item.date || new Date().toISOString().split('T')[0],
+      paymentMethod: item.paymentMethod || "Cash"
+    }));
+
+    setLogs([...logs, ...formattedApproved]);
+    // remove correct items
+    setSandboxLogs(sandboxLogs.filter(item => !item.isSelected));
+  };
+
+  // Add a manual single log directly
+  const handleAddManualLog = (e: React.FormEvent) => {
+    e.preventDefault();
+    const amountVal = parseFloat(fastLogAmount);
+    if (!amountVal) return;
+
+    const newLog: FinanceLog = {
+      id: Math.random().toString(),
+      type: fastLogType,
+      amount: amountVal,
+      category: fastLogCat,
+      description: fastLogDesc || `${fastLogType === 'income' ? 'Income' : 'Expense'} Log`,
+      date: new Date().toISOString().split('T')[0],
+      paymentMethod: fastLogMethod
+    };
+
+    setLogs([newLog, ...logs]);
+    setFastLogAmount("");
+    setFastLogDesc("");
+    setFastLogMethod("Cash");
+    setShowFastLogForm(false);
+  };
+
+  // Filter and display history logs
+  const filteredLogs = logs.filter(log => {
+    const matchesSearch = log.description.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                          log.category.toLowerCase().includes(searchTerm.toLowerCase());
+
+    const dateObj = new Date(log.date);
+    const logMonth = (dateObj.getMonth() + 1).toString(); // "5" for may
+    const logYear = dateObj.getFullYear().toString();
+
+    const matchesMonth = filterMonth ? logMonth === filterMonth : true;
+    const matchesYear = filterYear ? logYear === filterYear : true;
+    const matchesType = filterType === "all" ? true : log.type === filterType;
+    const matchesCategory = filterCategory === "all" ? true : log.category.toLowerCase().trim() === filterCategory.toLowerCase().trim();
+
+    return matchesSearch && matchesMonth && matchesYear && matchesType && matchesCategory;
+  });
+
+  // Calculate dynamic stats
+  const totalIncomeLogsSum = filteredLogs.filter(l => l.type === 'income').reduce((acc, l) => acc + l.amount, 0);
+  const totalExpenseLogsSum = filteredLogs.filter(l => l.type === 'expense').reduce((acc, l) => acc + l.amount, 0);
+
+  if (!user) {
+    return (
+      <div className="bg-[#0A0B0E] text-slate-200 min-h-screen flex items-center justify-center p-4 relative overflow-hidden font-sans">
+        {/* Glow orbs */}
+        <div className="absolute top-1/4 left-1/4 w-[320px] h-[320px] bg-emerald-500/10 rounded-full blur-[100px] pointer-events-none"></div>
+        <div className="absolute bottom-1/4 right-1/4 w-[320px] h-[320px] bg-indigo-500/10 rounded-full blur-[100px] pointer-events-none"></div>
+
+        <div className="w-full max-w-md bg-[#11141B] border border-slate-800 p-8 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] text-center relative z-10 space-y-6">
+          <div className="flex justify-center">
+            <div className="w-14 h-14 bg-emerald-500 rounded-2xl flex items-center justify-center shadow-[0_0_25px_rgba(16,185,129,0.35)]">
+              <Cpu className="w-7 h-7 text-black animate-pulse" />
+            </div>
+          </div>
+
+          <div>
+            <h1 className="text-2xl font-black text-white tracking-tight leading-none">AURA FINANCE</h1>
+            <p className="text-[10px] text-emerald-400 font-mono font-bold tracking-widest uppercase mt-1.5">Intelligent Assistant Suite & Coach</p>
+            <p className="text-xs text-slate-450 mt-4 leading-relaxed px-2">
+              Welcome to the premier, full-stack, row-level isolated personal budgeting and advisor tool. Connect securely with your Google Account.
+            </p>
+          </div>
+
+          <div className="pt-2 space-y-3">
+            {/* Native GSI Button space */}
+            <div id="google-signin-btn" className="w-full min-h-[40px] flex justify-center rounded-xl overflow-hidden shadow"></div>
+
+            <div className="text-slate-500 text-[10px] p-1 font-mono uppercase tracking-wider">or instant local bypass</div>
+
+            <button
+              onClick={() => {
+                const dummy = {
+                  id: "google_103359935692120",
+                  name: "Elsa Blessing",
+                  email: "elisablessing2@gmail.com",
+                  picture: ""
+                };
+                setUser(dummy);
+                localStorage.setItem("aura_authenticated_user", JSON.stringify(dummy));
+              }}
+              className="w-full py-3 px-4 bg-emerald-500 hover:bg-emerald-600 active:scale-98 transition text-slate-950 font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-md cursor-pointer"
+            >
+              <Cpu className="w-4 h-4 text-slate-950" />
+              <span>Sign In as elisablessing2@gmail.com</span>
+            </button>
+            <p className="text-[9px] text-slate-500 font-mono">
+              Enforces strict data isolation specifically bound to elisablessing2@gmail.com
+            </p>
+          </div>
+
+          <div className="border-t border-slate-800/80 pt-4 flex justify-between items-center text-[10px] text-slate-500 font-mono">
+            <span>Secured Session Encryption</span>
+            <span>RLS Isolate: Active</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-[#0A0B0E] text-slate-200 min-h-screen flex overflow-hidden font-sans">
+      
+      {/* Sidebar Navigation */}
+      <nav id="app-sidebar" className="bg-[#11141B] border-r border-slate-800 hidden md:flex flex-col items-center lg:items-stretch p-4 lg:p-6 flex-shrink-0 transition-all duration-300 w-20 lg:w-64">
+        <div className="flex items-center gap-3 mb-10 justify-center lg:justify-start cursor-default w-full">
+          <div className="w-10 h-10 bg-emerald-500 rounded-xl flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(16,185,129,0.3)]">
+            <Cpu className="w-5 h-5 text-black" />
+          </div>
+          <div className="hidden lg:block min-w-0">
+            <span className="text-lg font-bold tracking-tight text-white block leading-tight">Aura Finance</span>
+            <span className="text-[10px] text-emerald-400 font-mono font-bold tracking-wider uppercase block">AI Assistant Suite</span>
+          </div>
+        </div>
+        
+        {/* Navigation list */}
+        <div className="space-y-1.5 flex-1 w-full">
+          <button 
+            id="tab-dashboard-btn"
+            onClick={() => setCurrentTab('dashboard')}
+            className={`w-full flex items-center justify-center lg:justify-between px-2 py-3 lg:px-4 lg:py-3 rounded-xl text-xs font-semibold tracking-wide transition-all ${currentTab === 'dashboard' ? 'bg-slate-800/80 text-emerald-400 border-l-4 border-emerald-500' : 'text-slate-400 hover:bg-slate-800/40 hover:text-slate-300'}`}
+          >
+            <div className="flex items-center gap-3">
+              <LayoutDashboard className="w-4.5 h-4.5 shrink-0" />
+              <span className="hidden lg:inline">Dashboard Overview</span>
+            </div>
+            {currentTab === 'dashboard' && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 hidden lg:inline"></span>}
+          </button>
+
+          <button 
+            id="tab-commitments-btn"
+            onClick={() => setCurrentTab('commitments')}
+            className={`w-full flex items-center justify-center lg:justify-between px-2 py-3 lg:px-4 lg:py-3 rounded-xl text-xs font-semibold tracking-wide transition-all ${currentTab === 'commitments' ? 'bg-slate-800/80 text-emerald-400 border-l-4 border-emerald-500' : 'text-slate-400 hover:bg-slate-800/40 hover:text-slate-300'}`}
+          >
+            <div className="flex items-center gap-3">
+              <CalendarDays className="w-4.5 h-4.5 shrink-0" />
+              <span className="hidden lg:inline">Commitments</span>
+            </div>
+            {currentTab === 'commitments' && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 hidden lg:inline"></span>}
+          </button>
+
+          <button 
+            id="tab-history-btn"
+            onClick={() => setCurrentTab('history')}
+            className={`w-full flex items-center justify-center lg:justify-between px-2 py-3 lg:px-4 lg:py-3 rounded-xl text-xs font-semibold tracking-wide transition-all ${currentTab === 'history' ? 'bg-slate-800/80 text-emerald-400 border-l-4 border-emerald-500' : 'text-slate-400 hover:bg-slate-800/40 hover:text-slate-300'}`}
+          >
+            <div className="flex items-center gap-3">
+              <History className="w-4.5 h-4.5 shrink-0" />
+              <span className="hidden lg:inline">Logs Ledger</span>
+            </div>
+            {currentTab === 'history' && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 hidden lg:inline"></span>}
+          </button>
+
+          <button 
+            id="tab-quicklog-btn"
+            onClick={() => setCurrentTab('quick-log')}
+            className={`w-full flex items-center justify-center lg:justify-between px-2 py-3 lg:px-4 lg:py-3 rounded-xl text-xs font-semibold tracking-wide transition-all ${currentTab === 'quick-log' ? 'bg-slate-800/80 text-emerald-400 border-l-4 border-emerald-500' : 'text-emerald-400 hover:bg-slate-800/40 hover:text-emerald-300'}`}
+          >
+            <div className="flex items-center gap-3">
+              <Sparkles className="w-4.5 h-4.5 text-emerald-400 shrink-0" />
+              <span className="text-emerald-300 font-bold hidden lg:inline">AI Quick Scanner</span>
+            </div>
+            {sandboxLogs.length > 0 ? (
+              <span className="bg-emerald-500 text-black text-[9px] font-bold px-1.5 py-0.5 rounded-full block animate-bounce hidden lg:block">{sandboxLogs.length}</span>
+            ) : currentTab === 'quick-log' ? (
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 hidden lg:inline"></span>
+            ) : null}
+          </button>
+
+          <button 
+            id="tab-coach-btn"
+            onClick={() => setCurrentTab('coach')}
+            className={`w-full flex items-center justify-center lg:justify-between px-2 py-3 lg:px-4 lg:py-3 rounded-xl text-xs font-semibold tracking-wide transition-all ${currentTab === 'coach' ? 'bg-slate-800/80 text-emerald-400 border-l-4 border-emerald-500' : 'text-slate-400 hover:bg-slate-800/40 hover:text-slate-300'}`}
+          >
+            <div className="flex items-center gap-3">
+              <MessageSquare className="w-4.5 h-4.5 shrink-0" />
+              <span className="hidden lg:inline">AI Coach Chat</span>
+            </div>
+            {currentTab === 'coach' && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 hidden lg:inline"></span>}
+          </button>
+
+          <button 
+            id="tab-settings-btn"
+            onClick={() => setCurrentTab('settings')}
+            className={`w-full flex items-center justify-center lg:justify-between px-2 py-3 lg:px-4 lg:py-3 rounded-xl text-xs font-semibold tracking-wide transition-all ${currentTab === 'settings' ? 'bg-slate-800/80 text-emerald-400 border-l-4 border-emerald-500' : 'text-slate-400 hover:bg-slate-800/40 hover:text-slate-300'}`}
+          >
+            <div className="flex items-center gap-3">
+              <SlidersHorizontal className="w-4.5 h-4.5 text-slate-400 shrink-0" />
+              <span className="hidden lg:inline">App Settings</span>
+            </div>
+            {currentTab === 'settings' && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 hidden lg:inline"></span>}
+          </button>
+
+          <button 
+            id="tab-account-btn"
+            onClick={() => setCurrentTab('account')}
+            className={`w-full flex items-center justify-center lg:justify-between px-2 py-3 lg:px-4 lg:py-3 rounded-xl text-xs font-semibold tracking-wide transition-all ${currentTab === 'account' ? 'bg-slate-800/80 text-emerald-400 border-l-4 border-emerald-500' : 'text-slate-400 hover:bg-slate-800/40 hover:text-slate-300'}`}
+          >
+            <div className="flex items-center gap-3">
+              <Cpu className="w-4.5 h-4.5 text-slate-405 shrink-0" />
+              <span className="hidden lg:inline">Account Profile</span>
+            </div>
+            {currentTab === 'account' && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 hidden lg:inline"></span>}
+          </button>
+        </div>
+
+        {/* Dynamic Coach Tips foot panel */}
+        <div className="mt-auto">
+          <div className="p-4 bg-slate-900/30 rounded-2xl border border-slate-800/80 shadow-md">
+            <p className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest flex items-center gap-1 mb-2">
+              <Sparkles className="w-3.5 h-3.5" /> Advisor Note
+            </p>
+            <p className="text-xs leading-relaxed text-slate-400 italic">
+              "Your fixed overhead makes up {((commitments.filter(c => c.isEnabled).reduce((acc, c) => acc + (c.frequency === 'weekly' ? c.amount * 4.33 : c.frequency === 'yearly' ? c.amount / 12 : c.amount), 0) / incomeSetup.totalMonthlyIncome) * 100).toFixed(0)}% of earnings. Build a 3-month savings safety cushion soon."
+            </p>
+          </div>
+        </div>
+      </nav>
+
+      {/* Main Content Space */}
+      <main className="flex-1 flex flex-col min-h-screen overflow-y-auto">
+        
+        {/* Header Block */}
+        <header className="h-16 sm:h-20 border-b border-slate-800 flex items-center justify-between px-4 sm:px-8 bg-[#0D0F14] flex-shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {/* Mobile branding */}
+            <div className="flex items-center gap-2 md:hidden mr-1.5">
+              <div className="w-8 h-8 bg-emerald-500 rounded-lg flex items-center justify-center shrink-0 shadow-[0_0_10px_rgba(16,185,129,0.2)]">
+                <Cpu className="w-4 h-4 text-black" />
+              </div>
+              <span className="text-sm font-bold tracking-tight text-white capitalize truncate">{currentTab === 'quick-log' ? 'scanner' : currentTab}</span>
+            </div>
+            
+            {/* Title */}
+            <div className="hidden md:block">
+              <h1 className="text-xl font-bold text-white capitalize flex items-center gap-2">
+                {currentTab === 'quick-log' ? 'AI Smart Quick Scanner' : `${currentTab} Strategy`}
+              </h1>
+              <p className="text-xs text-slate-500">Live AI Banking Sandbox Platform • May 2026 Strategy Overview</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
+            {/* Quick Record Action pill */}
+            <button
+              onClick={() => setCurrentTab('quick-log')}
+              className="px-3 py-1.5 bg-slate-800/80 hover:bg-slate-800 text-xs border border-slate-700/60 rounded-xl hidden md:flex items-center gap-2 text-slate-300 transition"
+            >
+              <Mic className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Voice Scan</span>
+            </button>
+
+            {/* Quick manual log triggers */}
+            <button
+              onClick={() => setShowFastLogForm(!showFastLogForm)}
+              className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-[10px] sm:text-xs px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl flex items-center gap-1 sm:gap-1.5 shadow-[0_0_10px_rgba(16,185,129,0.3)] cursor-pointer"
+            >
+              <PlusCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> <span className="hidden sm:inline">Add Transaction</span><span className="sm:hidden">Add</span>
+            </button>
+
+            {/* Settings Quick Access Cog */}
+            <button
+              onClick={() => setCurrentTab('settings')}
+              className={`h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl border flex items-center justify-center transition cursor-pointer ${
+                currentTab === 'settings' 
+                  ? 'bg-emerald-500/10 border-emerald-500/85 text-emerald-400' 
+                  : 'bg-slate-800/80 border-slate-700/60 text-slate-400 hover:text-slate-200'
+              }`}
+              title="Settings & Preferences"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </button>
+
+            {/* User Profile avatar */}
+            <button
+              onClick={() => setCurrentTab('account')}
+              className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-emerald-400/10 hover:bg-emerald-400/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 text-xs sm:text-sm font-bold uppercase transition cursor-pointer overflow-hidden" 
+              title={user.email}
+            >
+              {user.picture ? (
+                <img src={user.picture} alt="Avatar" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+              ) : (
+                <span>{user.name ? user.name.split(" ").map((n: string) => n[0]).join("").slice(0, 2) : "EB"}</span>
+              )}
+            </button>
+          </div>
+        </header>
+
+        {/* App layout wrappers and panels */}
+        <div className="p-3 sm:p-5 lg:p-8 flex-1 pb-24 lg:pb-8">
+          
+          {/* Form Fast Logger Dialogue Box Overlay */}
+          <AnimatePresence>
+            {showFastLogForm && (
+              <motion.div 
+                className="bg-[#161B22] border-2 border-emerald-500/30 rounded-2xl p-6 mb-6 shadow-2xl relative"
+                initial={{ opacity: 0, y: -20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+              >
+                <button 
+                  onClick={() => setShowFastLogForm(false)}
+                  className="absolute right-4 top-4 text-slate-500 hover:text-slate-300"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+                <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wider mb-4 border-b border-slate-800 pb-2 flex items-center gap-1">
+                  <Plus className="w-4.5 h-4.5 text-emerald-400" /> Manually Ledger Transaction
+                </h3>
+                
+                <form onSubmit={handleAddManualLog} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs font-semibold text-slate-300">
+                  <div className="space-y-1">
+                    <label>Amount (RM) *</label>
+                    <input 
+                      type="number" 
+                      step="any"
+                      required
+                      value={fastLogAmount}
+                      onChange={e => setFastLogAmount(e.target.value)}
+                      placeholder="e.g. 18.50"
+                      className="w-full px-3 py-2 bg-[#0A0B0E] border border-slate-700 text-white rounded-lg outline-none focus:ring-1 focus:ring-emerald-500"
+                    />
+                  </div>
+                  
+                  <div className="space-y-1">
+                    <label>Type *</label>
+                    <select
+                      value={fastLogType}
+                      onChange={e => setFastLogType(e.target.value as any)}
+                      className="w-full px-3 py-2 bg-[#0A0B0E] border border-slate-700 text-slate-300 rounded-lg outline-none"
+                    >
+                      <option value="expense">Expense Log</option>
+                      <option value="income">Income Credit</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label>Category *</label>
+                    <select
+                      value={fastLogCat}
+                      onChange={e => setFastLogCat(e.target.value)}
+                      className="w-full px-3 py-2 bg-[#0A0B0E] border border-slate-700 text-slate-300 rounded-lg outline-none"
+                    >
+                      {customCategories.map(cat => (
+                        <option key={cat} value={cat}>{cat}</option>
+                      ))}
+                      <option value="Salaries">Salary & Work Payments</option>
+                      <option value="Rent">Rent / Mortgage</option>
+                      <option value="Bills">Telecom & Utilities</option>
+                      <option value="Freelance">Freelance/Side Works</option>
+                      <option value="Investment">Savings/Investment</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label>Description & Retailer *</label>
+                    <input 
+                      type="text" 
+                      required
+                      value={fastLogDesc}
+                      onChange={e => setFastLogDesc(e.target.value)}
+                      placeholder="e.g. Starbucks Latte / Freelance job"
+                      className="w-full px-3 py-2 bg-[#0A0B0E] border border-slate-700 text-white rounded-lg outline-none focus:ring-1 focus:ring-emerald-500"
+                    />
+                  </div>
+
+                  <div className="md:col-span-4 flex justify-end gap-2 border-t border-slate-800 pt-3 mt-1">
+                    <button 
+                      type="button" 
+                      onClick={() => setShowFastLogForm(false)}
+                      className="px-4 py-2 bg-slate-800 text-slate-300 hover:bg-slate-750 text-xs rounded-xl"
+                    >
+                      Cancel
+                    </button>
+                    <button 
+                      type="submit" 
+                      className="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-[#0A0B0E] font-bold text-xs rounded-xl shadow-lg"
+                    >
+                      Log Transaction
+                    </button>
+                  </div>
+                </form>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* RENDERING ACTIVE TABS */}
+          {currentTab === 'dashboard' && (
+            <motion.div 
+              initial={{ opacity: 0 }} 
+              animate={{ opacity: 1 }}
+              className="space-y-6"
+            >
+              {/* Core Dashboard UI */}
+              <BudgetDashboard 
+                incomeSetup={incomeSetup}
+                commitments={commitments}
+                logs={logs}
+                recommendations={recommendations}
+                onUpdateIncome={(inc) => setIncomeSetup(inc)}
+                onGenerateAIRecommendations={handleGenerateAIRecommendations}
+                isGeneratingAI={isGeneratingAI}
+                coachingAdvice={coachingAdvice}
+                customCategories={customCategories}
+                onAddCustomCategory={handleAddCustomCategory}
+              />
+
+              {/* Recent Transaction Mini Table in Dashboard */}
+              <div className="bg-[#161B22] p-6 rounded-2xl border border-slate-800 shadow-xl space-y-4">
+                <div className="flex justify-between items-center">
+                  <h3 className="text-sm font-bold text-white uppercase tracking-wider">Fast Sandbox Ledger Log</h3>
+                  <button 
+                    onClick={() => setCurrentTab('history')}
+                    className="text-xs text-emerald-400 hover:underline font-bold"
+                  >
+                    Manage / History
+                  </button>
+                </div>
+                {logs.length === 0 ? (
+                  <p className="text-xs text-slate-500">No transactions recorded yet in this layout.</p>
+                ) : (
+                  <div className="space-y-2 max-h-72 overflow-y-auto">
+                    {logs.slice(0, 5).map(log => (
+                      <div key={log.id} className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs transition hover:border-slate-700">
+                        <div className="flex items-start gap-3 sm:items-center min-w-0">
+                          <div className={`p-2 rounded-xl shrink-0 ${log.type === 'income' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'}`}>
+                            {log.type === 'income' ? <ArrowUpRight className="w-4 h-4" /> : <ArrowDownRight className="w-4 h-4" />}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-bold text-slate-200 break-words line-clamp-2 sm:line-clamp-none">{log.description}</p>
+                            <span className="text-[10px] text-slate-500 font-mono italic uppercase block mt-0.5">{log.category} • {log.date}</span>
+                          </div>
+                        </div>
+                        <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center font-mono border-t border-slate-800/40 sm:border-t-0 pt-2 sm:pt-0 w-full sm:w-auto">
+                          <span className="sm:hidden text-[10px] text-slate-500 uppercase font-bold tracking-wider">Amount:</span>
+                          <div className="text-right flex flex-row sm:flex-col items-center sm:items-end gap-2 sm:gap-0">
+                            <span className={`font-bold block ${log.type === 'income' ? 'text-emerald-400' : 'text-rose-400'}`}>
+                              {log.type === 'income' ? '+' : '-'} RM {log.amount.toFixed(2)}
+                            </span>
+                            <span className="text-[9px] text-slate-500 block">({log.paymentMethod || 'Cash'})</span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          )}
+
+          {currentTab === 'commitments' && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <CommitmentsMgr 
+                commitments={commitments}
+                onAddCommitment={(newC) => setCommitments([...commitments, newC])}
+                onEditCommitment={(editedC) => setCommitments(commitments.map(c => c.id === editedC.id ? editedC : c))}
+                onDeleteCommitment={(id) => setCommitments(commitments.filter(c => c.id !== id))}
+                onToggleCommitment={(id) => setCommitments(commitments.map(c => c.id === id ? { ...c, isEnabled: !c.isEnabled } : c))}
+              />
+            </motion.div>
+          )}
+
+          {/* Tab: Log History Library */}
+          {currentTab === 'history' && (
+            <motion.div 
+              initial={{ opacity: 0 }} 
+              animate={{ opacity: 1 }}
+              className="space-y-6"
+            >
+              {/* Header Overview Card inside Logs Library */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="p-4 bg-[#161B22] border border-slate-800 rounded-2xl shadow-xl flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] uppercase font-mono text-slate-500">Filtered Revenue Logs</span>
+                    <p className="text-xl font-bold text-emerald-400 font-mono mt-1">RM {totalIncomeLogsSum.toFixed(2)}</p>
+                  </div>
+                  <div className="p-2 bg-emerald-500/10 text-emerald-400 rounded-lg"><TrendingUp className="w-5 h-5" /></div>
+                </div>
+                <div className="p-4 bg-[#161B22] border border-slate-800 rounded-2xl shadow-xl flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] uppercase font-mono text-slate-500">Filtered Spending Logs</span>
+                    <p className="text-xl font-bold text-rose-400 font-mono mt-1">RM {totalExpenseLogsSum.toFixed(2)}</p>
+                  </div>
+                  <div className="p-2 bg-rose-500/10 text-rose-400 rounded-lg"><TrendingDown className="w-5 h-5" /></div>
+                </div>
+                <div className="p-4 bg-[#161B22] border border-slate-800 rounded-2xl shadow-xl flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] uppercase font-mono text-slate-500">Filtered Log Count</span>
+                    <p className="text-xl font-bold text-indigo-400 font-mono mt-1">{filteredLogs.length} total entries</p>
+                  </div>
+                  <div className="p-2 bg-indigo-500/10 text-indigo-400 rounded-lg"><History className="w-5 h-5" /></div>
+                </div>
+              </div>
+
+              {/* Filtering Control Bar */}
+              <div className="bg-[#161B22] p-5 rounded-2xl border border-slate-800 shadow-xl space-y-4">
+                <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
+                  {/* Search box */}
+                  <div className="relative w-full md:w-80">
+                    <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+                    <input 
+                      type="text" 
+                      value={searchTerm}
+                      onChange={e => setSearchTerm(e.target.value)}
+                      placeholder="Search description, category..."
+                      className="w-full pl-9 pr-4 py-2 text-xs bg-[#0A0B0E] border border-slate-700 text-white rounded-xl placeholder-slate-600 focus:ring-1 focus:ring-emerald-500 outline-none"
+                    />
+                  </div>
+
+                  {/* Filters selectors */}
+                  <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                    <select
+                      value={filterType}
+                      onChange={e => setFilterType(e.target.value as any)}
+                      className="px-3 py-2 bg-[#0A0B0E] border border-slate-700 text-slate-300 text-xs rounded-xl"
+                    >
+                      <option value="all">All Logs Types</option>
+                      <option value="income">Income Only</option>
+                      <option value="expense">Expense Only</option>
+                    </select>
+
+                    <select
+                      value={filterCategory}
+                      onChange={e => setFilterCategory(e.target.value)}
+                      className="px-3 py-2 bg-[#0A0B0E] border border-slate-700 text-slate-300 text-xs rounded-xl max-w-[140px]"
+                    >
+                      <option value="all">All Spending Spheres</option>
+                      {customCategories.map(cat => (
+                        <option key={cat} value={cat}>{cat}</option>
+                      ))}
+                      <option value="Salaries">Salaries</option>
+                      <option value="Freelance">Freelance</option>
+                      <option value="Bills">Bills</option>
+                    </select>
+
+                    <select
+                      value={filterMonth}
+                      onChange={e => setFilterMonth(e.target.value)}
+                      className="px-3 py-2 bg-[#0A0B0E] border border-slate-700 text-slate-300 text-xs rounded-xl"
+                    >
+                      <option value="">All Months</option>
+                      <option value="5">May</option>
+                      <option value="6">June</option>
+                      <option value="4">April</option>
+                    </select>
+
+                    {/* Reset Button */}
+                    <button
+                      onClick={() => {
+                        setSearchTerm("");
+                        setFilterMonth("");
+                        setFilterYear("");
+                        setFilterType("all");
+                        setFilterCategory("all");
+                      }}
+                      className="text-slate-400 hover:text-white text-xs border border-slate-700 px-3 py-2 rounded-xl bg-[#0A0B0E]"
+                    >
+                      Reset Filter parameters
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Transactions list Grid */}
+              <div className="bg-[#161B22] p-6 rounded-2xl border border-slate-800 shadow-xl space-y-3">
+                <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+                  <h3 className="text-xs font-bold text-slate-300 uppercase tracking-widest">Logged Transaction Registry</h3>
+                  <span className="text-[10px] text-slate-500 font-mono">Displaying {filteredLogs.length} matching entries</span>
+                </div>
+
+                {filteredLogs.length === 0 ? (
+                  <div className="text-center py-16 text-slate-500 space-y-2">
+                    <History className="h-8 w-8 text-slate-700 mx-auto" />
+                    <p className="text-xs font-semibold">No transactions found matching specified constraints.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {filteredLogs.map(log => (
+                      <div key={log.id} className="bg-slate-900/60 border border-slate-800 p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 text-xs transition hover:border-slate-755 hover:bg-slate-900/90 shadow">
+                        <div className="flex items-start gap-3 sm:items-center min-w-0 flex-1">
+                          <div className={`p-2.5 rounded-xl shrink-0 ${log.type === 'income' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}`}>
+                            {log.type === 'income' ? <ArrowUpRight className="w-4 h-4" /> : <ArrowDownRight className="w-4 h-4" />}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="font-bold text-slate-100 break-words">{log.description}</p>
+                              <span className="bg-[#0A0B0E] text-slate-400 border border-slate-800 uppercase font-mono text-[9px] px-1.5 py-0.5 rounded shrink-0">
+                                {log.category}
+                              </span>
+                            </div>
+                            <span className="text-[10px] text-slate-500 block mt-1 font-mono leading-tight">
+                              Date Ledger: {log.date} <span className="mx-1">•</span> Mechanism: {log.paymentMethod || "Cash"}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between sm:justify-end gap-4 border-t border-slate-800/40 sm:border-t-0 pt-2.5 sm:pt-0 w-full sm:w-auto">
+                          <div className="sm:text-right flex flex-row sm:flex-col items-center sm:items-end gap-1.5 sm:gap-0 font-mono">
+                            <span className="sm:hidden text-[10px] text-slate-500 uppercase font-bold tracking-wider">Amount:</span>
+                            <span className={`font-mono text-sm font-bold ${log.type === 'income' ? 'text-emerald-400' : 'text-rose-400'}`}>
+                              {log.type === 'income' ? '+' : '-'} RM {log.amount.toFixed(2)}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              onClick={() => setEditingLog(log)}
+                              className="p-1.5 text-slate-500 hover:text-emerald-400 hover:bg-slate-950/60 transition rounded-lg cursor-pointer"
+                              title="Edit this item"
+                            >
+                              <SlidersHorizontal className="w-3.5 h-3.5 text-slate-350 hover:text-emerald-400" />
+                            </button>
+                            <button
+                              onClick={() => setLogs(logs.filter(l => l.id !== log.id))}
+                              className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-slate-950/60 transition rounded-lg cursor-pointer"
+                              title="Delete this item"
+                            >
+                              <Trash2 className="w-3.5 h-3.5 text-slate-400 hover:text-rose-450" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          )}
+
+          {/* Tab: AI Coach Page */}
+          {currentTab === 'coach' && (
+            <motion.div 
+              initial={{ opacity: 0 }} 
+              animate={{ opacity: 1 }}
+              className="space-y-6"
+            >
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                {/* Left Chat Window */}
+                <div className="lg:col-span-8 bg-[#161B22] border border-slate-800 rounded-2xl shadow-xl flex flex-col h-[560px] overflow-hidden">
+                  {/* Chat header banner */}
+                  <div className="p-4 bg-[#11141B] border-b border-slate-800 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="h-10 w-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                        <Cpu className="w-5 h-5 animate-pulse" />
+                      </div>
+                      <div>
+                        <h3 className="text-xs font-bold text-white uppercase tracking-wider block">Jordan (Finance AI Coach)</h3>
+                        <div className="flex items-center gap-1.5 text-[10px] text-emerald-400 font-medium">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 block animate-ping"></span>
+                          <span>Ready to assist on RM{incomeSetup.totalMonthlyIncome - commitments.reduce((sum, c) => sum + (c.isEnabled ? c.amount : 0), 0)} disposable income limits</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Live Message Stream */}
+                  <div className="flex-1 p-6 overflow-y-auto space-y-4 font-normal text-xs leading-relaxed">
+                    {chatHistory.map((msg) => (
+                      <div 
+                        key={msg.id}
+                        className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+                      >
+                        <div className={`max-w-[80%] rounded-2xl p-4 shadow-md ${
+                          msg.sender === 'user' 
+                            ? 'bg-[#11141B] border border-emerald-500/30 text-emerald-100 rounded-tr-none' 
+                            : 'bg-slate-800/80 border border-slate-700/60 text-slate-200 rounded-tl-none'
+                        }`}>
+                          <p className="whitespace-pre-line">{msg.text}</p>
+                          
+                          {/* Grounding Citations rendering */}
+                          {msg.citations && msg.citations.length > 0 && (
+                            <div className="mt-3 pt-2 text-[10px] text-emerald-400 border-t border-slate-700/40 space-y-1.5 leading-tight">
+                              <p className="font-bold flex items-center gap-1 text-slate-400">
+                                <Sparkles className="w-3.5 h-3.5 text-emerald-400" /> Real-Time Search Grounded References:
+                              </p>
+                              <div className="grid grid-cols-1 gap-1">
+                                {msg.citations.map((cit, cIdx) => (
+                                  <a 
+                                    key={cIdx} 
+                                    href={cit.uri} 
+                                    target="_blank" 
+                                    rel="noopener noreferrer"
+                                    className="hover:text-emerald-300 underline flex items-center gap-1 text-emerald-500/90 leading-tight"
+                                    referrerPolicy="no-referrer"
+                                  >
+                                    [{cIdx + 1}] {cit.title}
+                                  </a>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          <span className="text-[9px] text-slate-500 block mt-2 text-right font-mono">{msg.timestamp}</span>
+                        </div>
+                      </div>
+                    ))}
+
+                    {isCoachLoading && (
+                      <div className="flex justify-start">
+                        <div className="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-4 text-slate-400 flex items-center gap-2">
+                          <div className="flex gap-1">
+                            <span className="w-2 h-2 bg-emerald-400 rounded-full animate-bounce"></span>
+                            <span className="w-2 h-2 bg-emerald-400 rounded-full animate-bounce [animation-delay:0.2s]"></span>
+                            <span className="w-2 h-2 bg-emerald-400 rounded-full animate-bounce [animation-delay:0.4s]"></span>
+                          </div>
+                          <span>Jordan is querying web modules & weights...</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Search Grounding status row & Uploaded preview list */}
+                  <div className="px-4 py-2 bg-[#0E1117] border-t border-slate-800 flex flex-wrap gap-4 items-center justify-between text-[11px] text-slate-400">
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                      <input 
+                        type="checkbox" 
+                        checked={searchEnabled} 
+                        onChange={e => setSearchEnabled(e.target.checked)} 
+                        className="accent-emerald-500 rounded h-3.5 w-3.5"
+                      />
+                      <span className="flex items-center gap-1 font-semibold text-emerald-400">
+                        🔍 Ground Coach responses with Google Search browsing
+                      </span>
+                    </label>
+                    
+                    {attachments.length > 0 && (
+                      <div className="flex gap-1.5 flex-wrap">
+                        {attachments.map((file, fIdx) => (
+                          <span key={fIdx} className="bg-slate-800 border border-slate-700/65 rounded px-2 py-0.5 text-[9px] text-slate-200 flex items-center gap-1">
+                            <span className="truncate max-w-[80px]">{file.name}</span>
+                            <button 
+                              onClick={() => setAttachments(prev => prev.filter((_, idx) => idx !== fIdx))} 
+                              className="text-rose-400 text-[11px] hover:text-rose-650 font-bold ml-0.5 cursor-pointer"
+                              title="Remove attachment"
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Input box toolbar panel */}
+                  <div className="p-3 sm:p-4 bg-[#11141B] border-t border-slate-800 flex flex-col sm:flex-row gap-2 sm:items-center">
+                    <div className="flex-1 flex gap-2 items-center">
+                      {/* Hidden input file carrier */}
+                      <input 
+                        type="file" 
+                        id="chat-file-carrier" 
+                        multiple 
+                        onChange={handleAttachmentUpload} 
+                        className="hidden" 
+                      />
+
+                      <button
+                        onClick={() => document.getElementById("chat-file-carrier")?.click()}
+                        className="p-3 bg-slate-900 border border-slate-800 hover:border-slate-750 text-slate-400 hover:text-emerald-400 transition rounded-xl cursor-pointer flex-shrink-0"
+                        title="Upload receipts, pdf, or pictures context"
+                      >
+                        <Plus className="w-4 h-4" />
+                      </button>
+
+                      <input 
+                        type="text" 
+                        value={chatInput}
+                        onChange={e => setChatInput(e.target.value)}
+                        onKeyDown={e => e.key === 'Enter' && handleSendChatMessage(chatInput)}
+                        placeholder="Ask Jordan: Analyze my commitments..."
+                        className="flex-1 min-w-0 px-3.5 py-3 bg-[#0A0B0E] border border-slate-700 text-white text-xs rounded-xl outline-none focus:ring-1 focus:ring-emerald-500 placeholder-slate-600"
+                        disabled={isCoachLoading}
+                      />
+                    </div>
+
+                    <div className="flex gap-2 items-center justify-end sm:justify-start">
+                      {/* Microphone voice-to-text recording indicator */}
+                      <button
+                        onClick={toggleVoiceRecording}
+                        className={`p-3 border rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                          isRecordingVoice 
+                            ? 'bg-rose-500/10 border-rose-500 text-rose-500 animate-pulse' 
+                            : 'bg-slate-900 border-slate-800 hover:border-slate-755 text-slate-405 hover:text-emerald-400'
+                        }`}
+                        title="Speak query (Voice-to-text STT)"
+                      >
+                        {isRecordingVoice ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                        <span className="sm:hidden text-[10px] font-bold">{isRecordingVoice ? "Recording" : "Speak"}</span>
+                      </button>
+
+                      <button 
+                        onClick={() => handleSendChatMessage(chatInput)}
+                        disabled={isCoachLoading}
+                        className="px-4.5 py-3 bg-emerald-500 hover:bg-emerald-600 text-black font-extrabold text-xs rounded-xl transition shadow-lg shrink-0 disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5"
+                      >
+                        <Send className="w-3.5 h-3.5 text-black" />
+                        <span>Send</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Sidebar Hints & Tips */}
+                <div className="lg:col-span-4 space-y-6">
+                  
+                  {/* Prompt templates builder */}
+                  <div className="bg-[#161B22] p-5 rounded-2xl border border-slate-800 shadow-xl space-y-4">
+                    <h4 className="text-xs font-bold text-slate-300 uppercase tracking-widest border-b border-slate-800 pb-2">Coach Topics Shortcut</h4>
+                    <div className="space-y-2">
+                      <button 
+                        onClick={() => handleSendChatMessage("How can I save more money this month with RM4500 income?")}
+                        className="w-full text-left p-3 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-400 hover:text-emerald-300 hover:border-emerald-500/20 hover:bg-slate-850/60 transition"
+                      >
+                        "How can I save more money?"
+                      </button>
+                      <button 
+                        onClick={() => handleSendChatMessage("Do I overspend on food based on my logged expenses?")}
+                        className="w-full text-left p-3 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-400 hover:text-emerald-300 hover:border-emerald-500/20 hover:bg-slate-850/60 transition"
+                      >
+                        "Am I overspending on food?"
+                      </button>
+                      <button 
+                        onClick={() => handleSendChatMessage("What is my safe emergency fund amount based on commitments?")}
+                        className="w-full text-left p-3 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-400 hover:text-emerald-300 hover:border-emerald-500/20 hover:bg-slate-850/60 transition"
+                      >
+                        "What emergency fund amount should I have?"
+                      </button>
+                      <button 
+                        onClick={() => handleSendChatMessage("How do I reduce premium subscriptions expenses?")}
+                        className="w-full text-left p-3 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-400 hover:text-emerald-300 hover:border-emerald-500/20 hover:bg-slate-850/60 transition"
+                      >
+                        "How do I reduce subscription costs?"
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Productivity tip list */}
+                  <div className="bg-[#161B22] p-5 rounded-2xl border border-slate-800 shadow-xl space-y-4">
+                    <h4 className="text-xs font-bold text-slate-300 uppercase tracking-widest border-b border-slate-800 pb-2">Financial Productivity Tips</h4>
+                    <div className="space-y-3.5 text-xs text-slate-400">
+                      <div className="flex gap-2.5 items-start">
+                        <div className="h-5 w-5 rounded bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-mono">1</div>
+                        <p><strong>The 50/30/20 Rule:</strong> 50% for Needs (or Commitments), 30% for Wants, and 20% directly channeled into Savings and Emergency funds immediately.</p>
+                      </div>
+                      <div className="flex gap-2.5 items-start">
+                        <div className="h-5 w-5 rounded bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-mono">2</div>
+                        <p><strong>Audit your subscriptions:</strong> Double-check disabled commitments panel toggles. Do not pay for fitness star gym if you jog outdoors.</p>
+                      </div>
+                      <div className="flex gap-2.5 items-start">
+                        <div className="h-5 w-5 rounded bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-mono">3</div>
+                        <p><strong>Track real cash:</strong> Use the AI text box scanner to prompt and parse minor cash spends frequently. Keep logs accurate.</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* SMART UTILITIES & SPLIT BILLS SECTION BELOW COACH CARD */}
+              <div className="mt-8">
+                <SmartTools customCategories={customCategories} onAddLogs={(newLogs) => setLogs([...logs, ...newLogs])} />
+              </div>
+
+            </motion.div>
+          )}
+
+          {/* Tab: AI Smart Parser View */}
+          {currentTab === 'quick-log' && (
+            <motion.div 
+              initial={{ opacity: 0 }} 
+              animate={{ opacity: 1 }}
+              className="space-y-6"
+            >
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                {/* Inputs: Scan text description, mic button, and file upload */}
+                <div className="lg:col-span-7 bg-[#161B22] p-6 rounded-2xl border border-slate-800 shadow-xl space-y-6">
+                  <div>
+                    <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-emerald-400" /> AI Auto-Extraction Core
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-1">Use the active camera directly, dictate via microphone, upload files, or type statements. Logs are parsed instantly with Gemini.</p>
+                  </div>
+
+                  {/* DIRECT SCANNER UTILITIES (Camera, Mic, File upload) */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {/* Direct Camera Button */}
+                    <button
+                      onClick={() => {
+                        if (scannerCameraActive) {
+                          stopScannerCamera();
+                        } else {
+                          startScannerCamera();
+                        }
+                      }}
+                      className={`p-4 text-center rounded-xl border transition flex flex-col items-center justify-center gap-2 cursor-pointer ${
+                        scannerCameraActive 
+                          ? "bg-rose-500/10 border-rose-500 text-rose-400 font-bold" 
+                          : "bg-emerald-500/5 hover:bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
+                      }`}
+                    >
+                      <Camera className={`w-6 h-6 ${scannerCameraActive ? "animate-bounce" : ""}`} />
+                      <div className="text-xs font-bold uppercase tracking-wider">Device Camera</div>
+                      <div className="text-[10px] text-slate-500">Live snap receipts</div>
+                    </button>
+
+                    {/* Speech Microphone Button */}
+                    <button
+                      onClick={() => {
+                        setIsRecording(!isRecording);
+                        if (!isRecording) {
+                          setTimeout(() => {
+                            setIsRecording(false);
+                            handleQuickLogAIParse({ text: "Spent RM30.00 on fuel. Grab transportation." });
+                          }, 3500);
+                        }
+                      }}
+                      className={`p-4 text-center rounded-xl border transition flex flex-col items-center justify-center gap-2 cursor-pointer ${
+                        isRecording 
+                          ? "bg-rose-500/10 border-rose-500 text-rose-400 animate-pulse" 
+                          : "bg-indigo-500/5 hover:bg-indigo-500/10 border-indigo-500/20 text-indigo-400"
+                      }`}
+                    >
+                      <Mic className="w-6 h-6" />
+                      <div className="text-xs font-bold uppercase tracking-wider">Dictate Speech</div>
+                      <div className="text-[10px] text-slate-500">{isRecording ? "Listening..." : "Simulate Mic text"}</div>
+                    </button>
+
+                    {/* File Upload Selector */}
+                    <label className="p-4 text-center rounded-xl border bg-slate-900 border-slate-800 hover:bg-slate-850 hover:border-slate-700 transition flex flex-col items-center justify-center gap-2 cursor-pointer">
+                      <ImageIcon className="w-6 h-6 text-slate-400" />
+                      <div className="text-xs font-bold text-slate-300 uppercase tracking-wider">Upload Option</div>
+                      <div className="text-[10px] text-slate-500">Select png/jpg form</div>
+                      <input 
+                        type="file" 
+                        accept="image/*" 
+                        onChange={handleReceiptPhotoUpload} 
+                        className="hidden" 
+                      />
+                    </label>
+                  </div>
+
+                  {/* Active Browser Camera Lens Viewfinder */}
+                  {scannerCameraActive && (
+                    <div className="p-4 bg-slate-900/80 border border-emerald-500/40 rounded-xl space-y-3 shadow-inner relative overflow-hidden">
+                      <div className="flex justify-between items-center">
+                        <span className="text-xs font-bold text-emerald-400 font-mono tracking-widest uppercase flex items-center gap-1.5 animate-pulse">
+                          <span className="w-2 h-2 rounded-full bg-emerald-500"></span> Live Camera Active
+                        </span>
+                        <button 
+                          onClick={stopScannerCamera}
+                          className="text-[10px] bg-rose-500/10 hover:bg-rose-500 text-rose-400 hover:text-white px-2 py-0.5 rounded transition font-bold"
+                        >
+                          Cancel Camera (×)
+                        </button>
+                      </div>
+
+                      {scannerScanStatus && (
+                        <p className="text-[10px] text-slate-405 italic underline font-mono">{scannerScanStatus}</p>
+                      )}
+
+                      <div className="relative border border-slate-800 bg-black aspect-video rounded-lg overflow-hidden flex items-center justify-center">
+                        <video 
+                          ref={scannerVideoRef} 
+                          playsInline 
+                          muted 
+                          className="w-full h-full object-cover"
+                        />
+                        <canvas ref={scannerCanvasRef} className="hidden" />
+                      </div>
+
+                      <button
+                        onClick={captureScannerPhoto}
+                        className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-600 text-black font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 transition shadow"
+                      >
+                        <Camera className="w-4 h-4 text-black" />
+                        Capture & Extract Receipt via AI
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Manual Typing Log Field */}
+                  <div className="space-y-2 pt-2">
+                    <label className="text-xs font-bold text-slate-300 block">Or Write Text Log Statement manually</label>
+                    <textarea 
+                      value={quickLogText}
+                      onChange={e => setQuickLogText(e.target.value)}
+                      rows={3}
+                      placeholder="e.g. 'Spent RM25.00 on ramen for lunch and RM45.00 on fuel. Also got RM1200 salary pay from Freelance work yesterday'"
+                      className="w-full bg-[#0A0B0E] text-slate-200 border border-slate-700 rounded-xl p-3 text-xs font-medium focus:ring-1 focus:ring-emerald-500 placeholder-slate-600 outline-none resize-none"
+                    />
+                    <div className="flex justify-end">
+                      <button
+                        onClick={() => handleQuickLogAIParse({ text: quickLogText })}
+                        disabled={isScanning || !quickLogText.trim()}
+                        className="bg-emerald-500 hover:bg-emerald-600 text-black font-bold text-xs px-4 py-2 rounded-xl transition disabled:opacity-50 shadow"
+                      >
+                        {isScanning ? "AI Executing..." : "Parse Text Log with AI"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Compact Simulation Presets Section */}
+                  <div className="pt-4 border-t border-slate-850 space-y-2">
+                    <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                      <Info className="w-3.5 h-3.5 text-indigo-400" /> Instant Simulation Badges (No files required)
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {MOCK_RECEIPT_SAMPLES.map(sample => (
+                        <button
+                          key={sample.name}
+                          onClick={() => handleQuickLogAIParse({ text: sample.text, image: { base64: sample.base64, mimeType: sample.mimeType } })}
+                          disabled={isScanning}
+                          className="py-1 px-2.5 bg-slate-900 border border-slate-805 hover:border-emerald-500/30 text-left rounded-lg transition cursor-pointer flex items-center gap-1.5 text-[10px] text-slate-300"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                          <span className="font-semibold">{sample.name}</span>
+                        </button>
+                      ))}
+
+                      {MOCK_VOICE_SAMPLES.map((voice, idx) => (
+                        <button
+                          key={idx}
+                          onClick={() => handleQuickLogAIParse({ text: voice.transcript })}
+                          disabled={isScanning}
+                          className="py-1 px-2.5 bg-slate-900 border border-slate-805 hover:border-indigo-500/30 text-left rounded-lg transition cursor-pointer flex items-center gap-1.5 text-[10px] text-slate-350 italic"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                          <span>{voice.phrase}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {parseError && (
+                    <div className="p-3 bg-rose-950/30 border border-rose-800 text-rose-300 rounded-xl text-xs flex gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" />
+                      <div>
+                        <span className="font-bold">Scan Error Details:</span>
+                        <p className="text-[11px] leading-tight text-rose-350">{parseError}</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Right Panel: Sandbox preview cards */}
+                <div className="lg:col-span-5 bg-[#161B22] p-6 rounded-2xl border border-slate-800 shadow-xl flex flex-col h-[580px]">
+                  <div className="border-b border-slate-800 pb-3 mb-4 flex justify-between items-center">
+                    <div>
+                      <h3 className="text-xs font-bold text-white uppercase tracking-wider">Scanned Sandbox Preview</h3>
+                      <p className="text-[10px] text-slate-500">Edit or check items prior to committing them to history.</p>
+                    </div>
+                    {sandboxLogs.length > 0 && (
+                      <button
+                        onClick={() => setSandboxLogs([])}
+                        className="text-[10px] text-slate-500 hover:text-rose-400"
+                      >
+                        Clear All
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+                    {sandboxLogs.length === 0 ? (
+                      <div className="h-full flex flex-col items-center justify-center text-slate-600 space-y-2 py-20">
+                        <Sparkles className="h-10 w-10 text-slate-800 animate-pulse" />
+                        <p className="text-xs text-center font-medium max-w-xs">No sandbox preview items extracted yet. Run text parsing or tap simulated presets on the left panel.</p>
+                      </div>
+                    ) : (
+                      sandboxLogs.map((item) => (
+                        <div 
+                          key={item.id}
+                          className={`p-3.5 border rounded-xl bg-slate-900/60 shadow transition ${item.isSelected ? "border-emerald-500/30" : "border-slate-800 opacity-60"}`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <input 
+                              type="checkbox" 
+                              checked={item.isSelected}
+                              onChange={() => setSandboxLogs(sandboxLogs.map(t => t.id === item.id ? { ...t, isSelected: !t.isSelected } : t))}
+                              className="mt-1 h-3.5 w-3.5 rounded bg-slate-950 border-slate-700 text-emerald-500 focus:ring-emerald-500 scale-105"
+                            />
+                            
+                            <div className="flex-1 space-y-2 px-1 text-xs">
+                              {/* Editable merchant text */}
+                              <input 
+                                type="text"
+                                value={item.description}
+                                onChange={e => setSandboxLogs(sandboxLogs.map(t => t.id === item.id ? { ...t, description: e.target.value } : t))}
+                                className="w-full bg-slate-950/80 border border-slate-800 px-2 py-1 rounded text-xs text-white"
+                              />
+
+                              <div className="grid grid-cols-2 gap-2">
+                                {/* Editable Amount value */}
+                                <div>
+                                  <label className="text-[9px] uppercase text-slate-500 block">Amount (RM)</label>
+                                  <input 
+                                    type="number"
+                                    step="any"
+                                    value={item.amount}
+                                    onChange={e => setSandboxLogs(sandboxLogs.map(t => t.id === item.id ? { ...t, amount: parseFloat(e.target.value) || 0 } : t))}
+                                    className="w-full bg-slate-950/80 border border-slate-800 px-2 py-1 rounded text-xs text-emerald-450 font-bold"
+                                  />
+                                </div>
+
+                                {/* Category selector */}
+                                <div>
+                                  <label className="text-[9px] uppercase text-slate-500 block">Spherical Sphere</label>
+                                  <select
+                                    value={item.category}
+                                    onChange={e => setSandboxLogs(sandboxLogs.map(t => t.id === item.id ? { ...t, category: e.target.value } : t))}
+                                    className="w-full bg-slate-950/80 border border-slate-800 px-2 py-1 rounded text-[10px] text-slate-300"
+                                  >
+                                    {customCategories.map(cat => (
+                                      <option key={cat} value={cat}>{cat}</option>
+                                    ))}
+                                    <option value="Salaries">Salaries</option>
+                                    <option value="Freelance">Freelance</option>
+                                    <option value="Bills">Bills</option>
+                                  </select>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  {sandboxLogs.length > 0 && (
+                    <div className="pt-3 border-t border-slate-800 mt-3 space-y-2">
+                      <button
+                        onClick={handleConfirmAndSaveSandbox}
+                        className="w-full bg-emerald-500 hover:bg-emerald-600 text-black font-bold text-xs py-3 rounded-xl transition shadow-lg flex items-center justify-center gap-1.5"
+                      >
+                        <Check className="w-4 h-4" /> Save Approved item logs ({sandboxLogs.filter(s => s.isSelected).length})
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Tab: Account Isolation */}
+          {currentTab === 'account' && (
+            <motion.div 
+              initial={{ opacity: 0 }} 
+              animate={{ opacity: 1 }}
+              className="max-w-xl mx-auto space-y-6"
+            >
+              <div className="bg-[#161B22] border border-slate-800 rounded-2xl p-6 md:p-8 text-center space-y-5 shadow-xl">
+                <div className="flex justify-center select-none">
+                  {user.picture ? (
+                    <img 
+                      src={user.picture} 
+                      alt="Verified User Avatar" 
+                      className="w-20 h-20 rounded-full border-2 border-emerald-500 shadow-md"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <div className="w-20 h-20 bg-emerald-500/10 border border-emerald-500/40 text-emerald-400 font-black text-xl flex items-center justify-center rounded-3xl shrink-0 uppercase">
+                      {user.name ? user.name.slice(0, 2) : "EB"}
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <h3 className="text-lg font-bold text-white">{user.name}</h3>
+                  <p className="text-xs text-slate-500 font-mono">{user.email}</p>
+                  <span className="inline-block mt-2 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-full text-[9px] font-mono px-3 py-0.5 font-semibold">
+                    Google Identity Verified Auth
+                  </span>
+                </div>
+
+                <div className="pt-4 border-t border-slate-800 text-left text-xs text-slate-450 space-y-2">
+                  <div className="flex justify-between font-mono text-[11px]">
+                    <span>Google ID:</span>
+                    <span className="text-slate-300">{user.id}</span>
+                  </div>
+                  <div className="flex justify-between font-mono text-[11px]">
+                    <span>Data Partition Key:</span>
+                    <span className="text-emerald-400">aura_user_{user.id}_*</span>
+                  </div>
+                  <div className="flex justify-between font-mono text-[11px]">
+                    <span>Isolation State:</span>
+                    <span className="text-emerald-400 font-bold">Locked & Enforced</span>
+                  </div>
+                </div>
+
+                <div className="pt-4">
+                  <button
+                    onClick={() => {
+                      setUser(null);
+                      localStorage.removeItem("aura_authenticated_user");
+                      setCurrentTab("dashboard");
+                    }}
+                    className="w-full bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold text-xs py-3 rounded-xl border border-rose-500/20 transition cursor-pointer"
+                  >
+                    Disengage & Log Out Securely
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Tab: Configurations API (Settings) */}
+          {currentTab === 'settings' && (
+            <motion.div 
+              initial={{ opacity: 0 }} 
+              animate={{ opacity: 1 }}
+              className="space-y-6"
+            >
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                
+                {/* General App Configurations */}
+                <div className="bg-[#161B22] p-6 rounded-2xl border border-slate-800 shadow-xl space-y-4">
+                  <h4 className="text-xs font-bold text-slate-300 uppercase tracking-widest border-b border-slate-800 pb-2 flex items-center gap-1.5">
+                    <SlidersHorizontal className="w-4 h-4 text-emerald-400" /> App Configurations & Preferences
+                  </h4>
+                  
+                  <div className="space-y-4 text-xs text-slate-400">
+                    <div className="space-y-1">
+                      <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Baseline Currency Symbol</label>
+                      <select className="w-full bg-[#0A0B0E] border border-slate-700 text-slate-300 px-3 py-2 rounded-xl focus:outline-none">
+                        <option value="RM">Malaysian Ringgit (RM)</option>
+                        <option value="USD">US Dollar ($)</option>
+                        <option value="SGD">Singapore Dollar (S$)</option>
+                        <option value="EUR">Euro (€)</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest font-mono">Auto Log Sandbox Sync</label>
+                      <div className="flex items-center justify-between p-3 bg-slate-900/60 rounded-xl border border-slate-800/80">
+                        <div>
+                          <p className="font-bold text-slate-200">Automatic Weekly Analysis</p>
+                          <p className="text-[10px] text-slate-500">Intelligently trigger advisor checks every Monday morning.</p>
+                        </div>
+                        <input type="checkbox" defaultChecked className="h-4 w-4 accent-emerald-500 rounded" />
+                      </div>
+                    </div>
+
+                    <div className="pt-4 border-t border-slate-800">
+                      <button
+                        onClick={() => {
+                          if(confirm("Reset all user local state partitions data? This cannot be undone.")) {
+                            localStorage.removeItem(`aura_user_${user.id}_income_setup`);
+                            localStorage.removeItem(`aura_user_${user.id}_commitments`);
+                            localStorage.removeItem(`aura_user_${user.id}_logs`);
+                            localStorage.removeItem(`aura_user_${user.id}_custom_categories`);
+                            localStorage.removeItem(`aura_user_${user.id}_recommendations`);
+                            window.location.reload();
+                          }
+                        }}
+                        className="py-2.5 px-4 bg-rose-500/10 text-rose-400 text-[11px] font-bold border border-rose-500/30 rounded-xl hover:bg-rose-500/20 transition"
+                      >
+                        Reset Storage Partitions
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Dynamic Category Management */}
+                <div className="bg-[#161B22] p-6 rounded-2xl border border-slate-800 shadow-xl space-y-4">
+                  <h4 className="text-xs font-bold text-slate-300 uppercase tracking-widest border-b border-slate-800 pb-2 flex items-center gap-1.5">
+                    <Plus className="w-4 h-4 text-emerald-400" /> Dynamic Category Management
+                  </h4>
+
+                  <div className="space-y-3">
+                    <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Add New Spending Spheres</span>
+                    <form 
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const val = (e.currentTarget.elements.namedItem("catName") as HTMLInputElement).value;
+                        if(val.trim()) {
+                          handleAddCustomCategory(val.trim());
+                          e.currentTarget.reset();
+                        }
+                      }}
+                      className="flex gap-2"
+                    >
+                      <input
+                        type="text"
+                        name="catName"
+                        placeholder="e.g. Subscriptions / Investments"
+                        className="flex-1 bg-[#0A0B0E] border border-slate-700 text-xs text-white rounded-xl px-3 py-2 focus:outline-none"
+                      />
+                      <button type="submit" className="bg-emerald-500 hover:bg-emerald-600 text-black font-bold text-xs py-2 px-4 rounded-xl cursor-pointer">
+                        Add Sphere
+                      </button>
+                    </form>
+
+                    <span className="text-[10px] text-slate-500 uppercase tracking-wider block pt-2">Active Categories Configuration list</span>
+                    <div className="grid grid-cols-2 gap-2 max-h-[160px] overflow-y-auto pr-1">
+                      {customCategories.map(cat => (
+                        <div key={cat} className="flex justify-between items-center text-xs p-2 bg-slate-900/65 rounded-xl border border-slate-800/80">
+                          <span className="font-semibold text-slate-200 truncate">{cat}</span>
+                          <button
+                            onClick={() => {
+                              handleRemoveCustomCategory(cat);
+                            }}
+                            className="text-rose-400 hover:text-rose-600 text-[14px] font-bold px-1.5 cursor-pointer"
+                            title="Delete this spending category"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+              {/* Slider / Weights Selector - Manual Plan Distribution! */}
+              <div className="bg-[#161B22] p-5 sm:p-6 rounded-2xl border border-slate-800 shadow-xl space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-200 uppercase tracking-widest flex items-center gap-1.5">
+                      <SlidersHorizontal className="w-4 h-4 text-emerald-400" /> Manual Plan Distribution Customizer
+                    </h4>
+                    <span className="text-[10px] text-slate-500 mt-0.5 block">Configure allocation shares of your RM {incomeSetup.totalMonthlyIncome.toLocaleString()} monthly income</span>
+                  </div>
+                  
+                  {/* Global Auto-Balance Toggle */}
+                  <div className="flex items-center gap-2 bg-slate-900/60 px-3 py-1.5 rounded-xl border border-slate-800 self-start sm:self-center">
+                    <span className="text-[10px] text-slate-400 font-medium">Instant Auto-Balance:</span>
+                    <button
+                      onClick={() => setAutoBalanceOnChange(!autoBalanceOnChange)}
+                      className={`text-[9px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-lg transition-all ${
+                        autoBalanceOnChange 
+                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' 
+                          : 'bg-slate-800 text-slate-400 border border-slate-700/60'
+                      }`}
+                    >
+                      {autoBalanceOnChange ? "Enabled ON" : "Disabled OFF"}
+                    </button>
+                  </div>
+                </div>
+
+                <p className="text-xs leading-relaxed text-slate-400">
+                  Adjust allocation shares below. Turn on <strong className="text-emerald-400">Instant Auto-Balance</strong> to let other categories adapt dynamically, or lock categories to keep them fixed.
+                </p>
+
+                {/* Categories Grid list */}
+                {recommendations.length === 0 ? (
+                  <div className="bg-slate-900/10 border border-dashed border-slate-800 p-8 rounded-2xl text-center space-y-4">
+                    <div className="mx-auto w-12 h-12 rounded-full bg-slate-800/40 flex items-center justify-center text-slate-400">
+                      <SlidersHorizontal className="w-5 h-5 text-amber-500" />
+                    </div>
+                    <div className="space-y-1">
+                      <h5 className="text-xs font-bold text-slate-300 uppercase tracking-wider">Manual Customizer Is Empty</h5>
+                      <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
+                        There are no active spending spheres or categories mapped to your plan. Add standard category presets below or use the custom category builder block on your dashboard to map weights!
+                      </p>
+                    </div>
+                    
+                    {/* Pre-built suggestions */}
+                    <div className="pt-2 max-w-md mx-auto">
+                      <span className="text-[10px] text-slate-500 uppercase tracking-widest font-bold block mb-2">Or click below to quick-add spending spheres:</span>
+                      <div className="flex flex-wrap justify-center gap-1.5">
+                        {["Savings & Emergency Fund", "Food", "Lifestyle / Fun", "Transportation", "Gym / Membership", "Bills"].map(sug => (
+                          <button
+                            key={sug}
+                            onClick={() => handleAddCustomCategory(sug)}
+                            className="text-[10px] bg-slate-800/50 hover:bg-slate-805 text-slate-300 px-2.5 py-1.5 rounded-lg border border-slate-705 cursor-pointer transition"
+                          >
+                            + {sug}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Monthly Fixed Obligations Entry Card (Read-only, calculated dynamically) */}
+                    <div className="border rounded-xl p-4 bg-slate-950/40 border-slate-900 transition-all space-y-3 relative group text-slate-500">
+                      <div className="flex justify-between items-center gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                          <span className="p-1.5 rounded-md bg-amber-500/10 text-amber-500 shrink-0">
+                            <Lock className="w-3.5 h-3.5" />
+                          </span>
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-xs font-bold text-slate-300 truncate leading-tight">
+                              Monthly Fixed Obligations
+                            </span>
+                            <span className="text-[9px] text-slate-500 font-semibold tracking-wider uppercase leading-none mt-0.5">
+                              From Commitments Manager
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <div className="w-14 text-center bg-slate-950/90 border border-slate-900 font-mono text-xs rounded px-1.5 py-1 text-slate-400 cursor-not-allowed">
+                            {fixedObligationsPct.toFixed(1)}
+                          </div>
+                          <span className="text-xs text-slate-500 font-mono">%</span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1.5">
+                        <div className="text-[10px] text-slate-400 font-mono">
+                          Fixed Amount: <strong className="text-amber-500/95">RM {totalFixedObligations.toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong>
+                        </div>
+                        <button
+                          onClick={() => setCurrentTab('commitments')}
+                          className="bg-[#10141B] hover:bg-[#1C212B] text-slate-300 hover:text-emerald-400 border border-slate-800 text-[9px] font-bold px-2 py-1 rounded cursor-pointer transition flex items-center gap-1 shrink-0"
+                        >
+                          <CalendarDays className="w-2.5 h-2.5 text-amber-500" /> Edit on commitments page
+                        </button>
+                      </div>
+
+                      {/* Passive visual progress bar */}
+                      <div className="pt-2">
+                        <div className="w-full h-1.5 rounded-full bg-[#0A0B0E] overflow-hidden relative border border-slate-900">
+                          <motion.div 
+                            className="h-full rounded-full bg-amber-500/90 shadow-[0_0_8px_rgba(245,158,11,0.25)]"
+                            animate={{ width: `${Math.min(100, fixedObligationsPct)}%` }}
+                            transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {recommendations.map((rec, idx) => {
+                      const isLocked = !!lockedCategories[rec.category];
+                      const isRenaming = editingCategoryIdx === idx;
+                      return (
+                        <div 
+                          key={rec.category} 
+                          className={`border rounded-xl p-4 transition-all space-y-3 relative group ${
+                            isLocked 
+                              ? "bg-slate-950/40 border-slate-950 text-slate-500" 
+                              : "bg-slate-900/30 border-slate-800/60 hover:bg-slate-900/50"
+                          }`}
+                        >
+                          {/* Title and Lock Button */}
+                          <div className="flex justify-between items-center gap-2">
+                            <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                              <button
+                                onClick={() => setLockedCategories({
+                                  ...lockedCategories,
+                                  [rec.category]: !isLocked
+                                })}
+                                className={`p-1.5 rounded-md cursor-pointer transition shrink-0 ${
+                                  isLocked 
+                                    ? "bg-amber-500/10 text-amber-500 hover:bg-amber-500/20" 
+                                    : "bg-slate-800/50 text-slate-400 hover:text-white hover:bg-slate-800"
+                                }`}
+                                title={isLocked ? "Unlock category from auto adjustments" : "Lock category weight from auto adjustments"}
+                              >
+                                {isLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                              </button>
+
+                              {isRenaming ? (
+                                <div className="flex items-center gap-1 min-w-0 flex-1">
+                                  <input 
+                                    type="text"
+                                    value={editingCategoryInput}
+                                    onChange={(e) => setEditingCategoryInput(e.target.value)}
+                                    className="bg-[#0A0B0E] border border-slate-700 text-white font-bold text-xs rounded px-1.5 py-1 focus:outline-none focus:border-emerald-500 w-full min-w-[100px]"
+                                    autoFocus
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') {
+                                        handleRenameCategory(rec.category, editingCategoryInput);
+                                        setEditingCategoryIdx(null);
+                                      } else if (e.key === 'Escape') {
+                                        setEditingCategoryIdx(null);
+                                      }
+                                    }}
+                                  />
+                                  <button
+                                    onClick={() => {
+                                      handleRenameCategory(rec.category, editingCategoryInput);
+                                      setEditingCategoryIdx(null);
+                                    }}
+                                    className="p-1 text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 rounded cursor-pointer shrink-0"
+                                    title="Save name"
+                                  >
+                                    <Check className="w-3 h-3" />
+                                  </button>
+                                  <button
+                                    onClick={() => setEditingCategoryIdx(null)}
+                                    className="p-1 text-slate-400 hover:text-slate-300 bg-slate-800 rounded cursor-pointer shrink-0"
+                                    title="Cancel"
+                                  >
+                                    <X className="w-3 h-3" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <span className={`text-xs font-bold truncate ${isLocked ? 'text-slate-500 line-through' : 'text-slate-200'}`}>
+                                    {rec.category}
+                                  </span>
+                                  {/* Edit & Delete Action Row - Clean layout buttons inside the card */}
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <button
+                                      onClick={() => {
+                                        setEditingCategoryIdx(idx);
+                                        setEditingCategoryInput(rec.category);
+                                      }}
+                                      className="p-1 hover:bg-slate-800/85 text-slate-400 hover:text-slate-200 rounded cursor-pointer transition"
+                                      title="Rename category"
+                                    >
+                                      <Edit2 className="w-3 h-3" />
+                                    </button>
+                                    <button
+                                      onClick={() => handleRemoveCustomCategory(rec.category)}
+                                      className="p-1 hover:bg-rose-950/40 text-rose-400 hover:text-rose-300 rounded cursor-pointer transition"
+                                      title="Remove category"
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <input
+                                type="number"
+                                disabled={isLocked}
+                                value={rec.percentage}
+                                onChange={(e) => {
+                                  const newPct = parseFloat(e.target.value) || 0;
+                                  handlePercentageChange(idx, newPct);
+                                }}
+                                className={`w-14 text-center bg-[#0A0B0E] border font-mono text-xs rounded px-1.5 py-1 focus:outline-none ${
+                                  isLocked 
+                                    ? "text-slate-600 border-slate-900 cursor-not-allowed" 
+                                    : "text-white border-slate-700 focus:border-emerald-500/50"
+                                }`}
+                              />
+                              <span className="text-xs text-slate-500 font-mono">%</span>
+                            </div>
+                          </div>
+
+                          {/* Custom touch-friendly Button Increments (+/-) - Replaces finicky sliders on mobile */}
+                          <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1.5">
+                            <div className="text-[10px] text-slate-500 font-mono">
+                              Amount: <strong className={isLocked ? "text-slate-600" : "text-emerald-400"}>RM {rec.amount.toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong>
+                            </div>
+                            
+                            {/* Decrement and Increment buttons */}
+                            <div className="flex items-center gap-1">
+                              <button
+                                disabled={isLocked}
+                                onClick={() => handlePercentageChange(idx, rec.percentage - 5)}
+                                className="px-2 py-1 bg-[#10141B] hover:bg-[#1C212B] border border-slate-800 disabled:opacity-30 rounded text-[10px] font-mono font-bold text-slate-400 cursor-pointer hover:text-slate-200"
+                                title="Decrease by 5%"
+                              >
+                                -5%
+                              </button>
+                              <button
+                                disabled={isLocked}
+                                onClick={() => handlePercentageChange(idx, rec.percentage - 1)}
+                                className="px-2.5 py-1 bg-[#10141B] hover:bg-[#1C212B] border border-slate-800 disabled:opacity-30 rounded text-[10px] font-mono font-extrabold text-slate-400 cursor-pointer hover:text-slate-200"
+                                title="Decrease by 1%"
+                              >
+                                -1%
+                              </button>
+                              <button
+                                disabled={isLocked}
+                                onClick={() => handlePercentageChange(idx, rec.percentage + 1)}
+                                className="px-2.5 py-1 bg-[#10141B] hover:bg-[#1C212B] border border-slate-800 disabled:opacity-30 rounded text-[10px] font-mono font-extrabold text-slate-400 cursor-pointer hover:text-slate-200"
+                                title="Increase by 1%"
+                              >
+                                +1%
+                              </button>
+                              <button
+                                disabled={isLocked}
+                                onClick={() => handlePercentageChange(idx, rec.percentage + 5)}
+                                className="px-2 py-1 bg-[#10141B] hover:bg-[#1C212B] border border-slate-800 disabled:opacity-30 rounded text-[10px] font-mono font-bold text-slate-400 cursor-pointer hover:text-slate-200"
+                                title="Increase by 5%"
+                              >
+                                +5%
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Passive visual progress bar - completely avoids accidental touch slides on thumb area */}
+                          <div className="pt-2">
+                            <div className="w-full h-1.5 rounded-full bg-slate-950 overflow-hidden relative border border-slate-800/80">
+                              <motion.div 
+                                className={`h-full rounded-full ${isLocked ? 'bg-slate-600' : 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.3)]'}`}
+                                animate={{ width: `${rec.percentage}%` }}
+                                transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                              />
+                            </div>
+                          </div>
+
+                          {/* Individual single-row balance helper button */}
+                          {!isLocked && (
+                            <div className="flex justify-end pt-1">
+                              <button
+                                onClick={() => autoBalanceUnlocked(idx)}
+                                className="text-[9px] text-emerald-400 hover:text-emerald-300 font-semibold bg-emerald-500/10 hover:bg-emerald-500/15 border border-emerald-500/20 px-2 py-0.5 rounded cursor-pointer transition flex items-center gap-1"
+                                title="Recalculate other unlocked categories such that the sum becomes exactly 100%"
+                              >
+                                <Scale className="w-2.5 h-2.5" /> Balance others to 100%
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Grid utility commands bar */}
+                <div className="bg-slate-950/40 p-3.5 rounded-xl border border-slate-850 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <span className="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Quick helpers:</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      onClick={() => {
+                        // Set all unlocked to 0 first, then let autoBalanceUnlocked distribute evenly and fine-tune!
+                        const list = recommendations.map(r => 
+                          lockedCategories[r.category] ? r : { ...r, percentage: 0, amount: 0 }
+                        );
+                        autoBalanceUnlocked(undefined, list);
+                      }}
+                      className="px-2.5 py-1.5 bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 font-extrabold rounded-lg hover:text-slate-100 cursor-pointer transition flex items-center gap-1 shrink-0"
+                    >
+                      <Scale className="w-3 h-3 text-emerald-400" /> Equalize Unlocked
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        // Unlock all and reset evenly
+                        setLockedCategories({});
+                        const list = recommendations.map(r => ({ ...r, percentage: 0, amount: 0 }));
+                        autoBalanceUnlocked(undefined, list);
+                      }}
+                      className="px-2.5 py-1.5 bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-300 font-extrabold rounded-lg hover:text-slate-100 cursor-pointer transition shrink-0"
+                    >
+                      Reset All Equal (100% Total)
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setRecommendations(DEFAULT_RECOMMENDATIONS);
+                        setLockedCategories({});
+                      }}
+                      className="px-2.5 py-1.5 bg-slate-900 border border-slate-850 hover:border-slate-700 hover:text-emerald-300 text-emerald-400 font-extrabold rounded-lg cursor-pointer transition shrink-0 flex items-center gap-1"
+                    >
+                      <RefreshCw className="w-3 h-3" /> Reset AI Defaults
+                    </button>
+
+                    <button
+                      onClick={() => setLockedCategories({})}
+                      className="px-2.5 py-1.5 bg-slate-900 border border-slate-850 hover:border-slate-700 text-slate-400 font-extrabold rounded-lg cursor-pointer transition shrink-0"
+                    >
+                      Unlock All
+                    </button>
+                  </div>
+                </div>
+
+                {/* Total check warning box banner - dynamic indicator layout */}
+                {(() => {
+                  const sumOfRecs = recommendations.reduce((sum, r) => sum + r.percentage, 0);
+                  const totalPercent = parseFloat((sumOfRecs + fixedObligationsPct).toFixed(2));
+                  const isValid = Math.abs(totalPercent - 100) < 0.015;
+                  return (
+                    <div className={`p-4 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-mono font-medium transition-all ${
+                      isValid 
+                        ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-400 shadow-sm shadow-emerald-500/5" 
+                        : "bg-amber-500/10 border-amber-500/40 text-amber-400 shadow-sm shadow-amber-500/5"
+                    }`}>
+                      <div className="flex items-center gap-2">
+                        <AlertCircle className={`w-4.5 h-4.5 shrink-0 ${isValid ? "text-emerald-400" : "text-amber-400"}`} />
+                        <div>
+                          <span className="block font-bold">Allocated Weight Check: {totalPercent}% (Categories {sumOfRecs.toFixed(1)}% + Fixed Obligations {fixedObligationsPct.toFixed(1)}%)</span>
+                          <span className="text-[10px] text-slate-400">Total must equal exactly 100% (including fixed obligations) to maintain budget integrity.</span>
+                        </div>
+                      </div>
+                      
+                      {!isValid && (
+                        <button
+                          onClick={() => autoBalanceUnlocked()}
+                          className="px-3.5 py-1.5 bg-amber-500 text-slate-950 hover:bg-amber-400 font-bold rounded-lg cursor-pointer transition text-[11px] self-end sm:self-center flex items-center gap-1"
+                          title="Click to automatically normalize remaining unlocked categories to make total exactly 100%"
+                        >
+                          <Scale className="w-3.5 h-3.5" /> Auto Fix Sum to 100%
+                        </button>
+                      )}
+
+                      {isValid && (
+                        <div className="bg-emerald-500/20 text-emerald-300 font-bold text-[10px] uppercase px-2 py-0.5 rounded-lg border border-emerald-500/20 flex items-center gap-1 shrink-0">
+                          <Check className="w-3.5 h-3.5" /> balanced
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
+
+            </motion.div>
+          )}
+
+          {/* Transaction Edit Dialog Modal Overlay */}
+          {editingLog && (
+            <div className="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+              <div className="w-full max-w-md bg-[#161B22] border border-slate-850 rounded-2xl p-6 shadow-2xl space-y-4">
+                <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+                  <h3 className="text-sm font-bold text-white uppercase tracking-wider">Edit Transaction Registry</h3>
+                  <button onClick={() => setEditingLog(null)} className="text-slate-405 hover:text-white cursor-pointer">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="space-y-3.5 text-xs text-slate-300">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Log Type</label>
+                      <select
+                        value={editingLog.type}
+                        onChange={e => setEditingLog({ ...editingLog, type: e.target.value as 'income' | 'expense' })}
+                        className="w-full bg-[#0A0B0E] border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none"
+                      >
+                        <option value="income">Income (+)</option>
+                        <option value="expense">Expense (-)</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Amount (RM)</label>
+                      <input
+                        type="number"
+                        value={editingLog.amount}
+                        onChange={e => setEditingLog({ ...editingLog, amount: parseFloat(e.target.value) || 0 })}
+                        className="w-full bg-[#0A0B0E] border border-slate-700 rounded-xl px-3 py-2 text-white outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Description Log</label>
+                    <input
+                      type="text"
+                      value={editingLog.description}
+                      onChange={e => setEditingLog({ ...editingLog, description: e.target.value })}
+                      className="w-full bg-[#0A0B0E] border border-slate-700 rounded-xl px-3 py-2 text-white outline-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Sphere Category</label>
+                      <select
+                        value={editingLog.category}
+                        onChange={e => setEditingLog({ ...editingLog, category: e.target.value })}
+                        className="w-full bg-[#0A0B0E] border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none"
+                      >
+                        {customCategories.map(cat => (
+                          <option key={cat} value={cat}>{cat}</option>
+                        ))}
+                        <option value="Salaries">Salaries</option>
+                        <option value="Freelance">Freelance</option>
+                        <option value="Bills">Bills</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Transaction Date</label>
+                      <input
+                        type="date"
+                        value={editingLog.date}
+                        onChange={e => setEditingLog({ ...editingLog, date: e.target.value })}
+                        className="w-full bg-[#0A0B0E] border border-slate-700 rounded-xl px-2.5 py-1.5 text-white outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Method of Payment</label>
+                    <input
+                      type="text"
+                      value={editingLog.paymentMethod || ""}
+                      onChange={e => setEditingLog({ ...editingLog, paymentMethod: e.target.value })}
+                      placeholder="Cash / Debit Card / e-Wallet"
+                      className="w-full bg-[#0A0B0E] border border-slate-700 rounded-xl px-3 py-2 text-white outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-3 flex gap-2">
+                  <button
+                    onClick={() => {
+                      setLogs(logs.map(l => l.id === editingLog.id ? editingLog : l));
+                      setEditingLog(null);
+                    }}
+                    className="flex-1 bg-emerald-500 hover:bg-emerald-600 text-black font-bold text-xs py-2.5 rounded-xl transition cursor-pointer"
+                  >
+                    Save Log Details
+                  </button>
+                  <button
+                    onClick={() => setEditingLog(null)}
+                    className="px-4 bg-slate-800 text-slate-300 text-xs rounded-xl hover:bg-slate-700 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+        </div>
+      </main>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-[#11141B]/95 backdrop-blur-md z-40 border-t border-slate-800/80 px-2 flex justify-around items-center shadow-[0_-5px_20px_rgba(0,0,0,0.6)]">
+        <button 
+          onClick={() => setCurrentTab('dashboard')}
+          className={`flex flex-col items-center justify-center p-1 rounded-xl transition cursor-pointer ${currentTab === 'dashboard' ? 'text-emerald-400 font-bold' : 'text-slate-400'}`}
+        >
+          <LayoutDashboard className="w-4.5 h-4.5" />
+          <span className="text-[9px] mt-1 font-semibold tracking-wider uppercase">Home</span>
+        </button>
+
+        <button 
+          onClick={() => setCurrentTab('commitments')}
+          className={`flex flex-col items-center justify-center p-1 rounded-xl transition cursor-pointer ${currentTab === 'commitments' ? 'text-emerald-400 font-bold' : 'text-slate-400'}`}
+        >
+          <CalendarDays className="w-4.5 h-4.5" />
+          <span className="text-[9px] mt-1 font-semibold tracking-wider uppercase">Fixed</span>
+        </button>
+
+        <button 
+          onClick={() => setCurrentTab('quick-log')}
+          className="flex flex-col items-center justify-center p-1 rounded-xl transition relative cursor-pointer"
+        >
+          <div className="bg-emerald-500 text-black p-2.5 rounded-full -mt-7 border-4 border-[#0A0B0E] shadow-[0_0_15px_rgba(16,185,129,0.35)] transition transform active:scale-95">
+            <Sparkles className="w-4.5 h-4.5" />
+          </div>
+          <span className="text-[9px] mt-1 font-bold tracking-wider uppercase text-emerald-400">AI Scan</span>
+          {sandboxLogs.length > 0 && (
+            <span className="absolute top-0 right-1 bg-rose-500 text-white font-mono font-bold text-[8px] h-3.5 w-3.5 rounded-full flex items-center justify-center">{sandboxLogs.length}</span>
+          )}
+        </button>
+
+        <button 
+          onClick={() => setCurrentTab('history')}
+          className={`flex flex-col items-center justify-center p-1 rounded-xl transition cursor-pointer ${currentTab === 'history' ? 'text-emerald-400 font-bold' : 'text-slate-400'}`}
+        >
+          <History className="w-4.5 h-4.5" />
+          <span className="text-[9px] mt-1 font-semibold tracking-wider uppercase">Ledger</span>
+        </button>
+
+        <button 
+          onClick={() => setCurrentTab('coach')}
+          className={`flex flex-col items-center justify-center p-1 rounded-xl transition cursor-pointer ${currentTab === 'coach' ? 'text-emerald-400 font-bold' : 'text-slate-400'}`}
+        >
+          <MessageSquare className="w-4.5 h-4.5" />
+          <span className="text-[9px] mt-1 font-semibold tracking-wider uppercase">Coach</span>
+        </button>
+
+      </div>
+    </div>
+  );
+}

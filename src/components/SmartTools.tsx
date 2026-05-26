@@ -1,0 +1,1143 @@
+import React, { useState, useRef } from "react";
+import { 
+  Calculator, 
+  Coins, 
+  Users, 
+  Camera, 
+  Copy, 
+  Check, 
+  Plus, 
+  Trash2, 
+  Sparkles,
+  RefreshCw,
+  UserCheck,
+  CheckCircle,
+  AlertTriangle,
+  XCircle
+} from "lucide-react";
+
+// Exchange rates relative to USD
+const EXCHANGE_RATES: Record<string, number> = {
+  USD: 1.00,
+  MYR: 4.68,
+  SGD: 1.35,
+  EUR: 0.92,
+  GBP: 0.79,
+  INR: 83.20,
+  IDR: 16250.00,
+};
+
+interface Item {
+  name: string;
+  price: number;
+  assignedTo: string[]; // List of friend names
+}
+
+export default function SmartTools() {
+  // Navigation inside the tools container
+  const [activeSubTab, setActiveSubTab] = useState<'calc' | 'currency' | 'splitter'>('calc');
+
+  // --- Calculator State ---
+  const [calcInput, setCalcInput] = useState("");
+  const [calcResult, setCalcResult] = useState<string | null>(null);
+
+  const handleCalcBtn = (val: string) => {
+    if (val === "C") {
+      setCalcInput("");
+      setCalcResult(null);
+    } else if (val === "=") {
+      try {
+        // Safe evaluation fallback with robust contextual percentage support
+        const sanitized = calcInput.replace(/[^0-9+\-*/().%]/g, "");
+        if (sanitized) {
+          // Process percentages based on preceding operator structure
+          let expr = sanitized;
+          while (expr.includes("%")) {
+            const pctIdx = expr.indexOf("%");
+            let yStart = pctIdx - 1;
+            while (yStart >= 0 && /[0-9.]/.test(expr[yStart])) {
+              yStart--;
+            }
+            yStart++; // adjust back to first digit of percentage value
+            const yStr = expr.substring(yStart, pctIdx);
+            const Y = parseFloat(yStr);
+            
+            if (isNaN(Y)) {
+              expr = expr.substring(0, pctIdx) + "/100" + expr.substring(pctIdx + 1);
+              continue;
+            }
+            
+            // Look for the operator preceding the percentage value
+            let opIdx = yStart - 1;
+            while (opIdx >= 0 && /\s/.test(expr[opIdx])) {
+              opIdx--;
+            }
+            
+            if (opIdx >= 0 && (expr[opIdx] === "+" || expr[opIdx] === "-")) {
+              const op = expr[opIdx];
+              let xEnd = opIdx - 1;
+              while (xEnd >= 0 && /\s/.test(expr[xEnd])) {
+                xEnd--;
+              }
+              
+              if (xEnd >= 0) {
+                // If the base operand is wrapped in parentheses
+                if (expr[xEnd] === ")") {
+                  let parenCount = 1;
+                  let xStart = xEnd - 1;
+                  while (xStart >= 0 && parenCount > 0) {
+                    if (expr[xStart] === ")") parenCount++;
+                    else if (expr[xStart] === "(") parenCount--;
+                    xStart--;
+                  }
+                  xStart++;
+                  if (parenCount === 0) {
+                    const baseExpr = expr.substring(xStart, xEnd + 1);
+                    const replacement = `${baseExpr} ${op} (${baseExpr} * (${Y} / 100))`;
+                    expr = expr.substring(0, xStart) + replacement + expr.substring(pctIdx + 1);
+                    continue;
+                  }
+                }
+                
+                // Otherwise, the base is a simple numeric value
+                let xStart = xEnd;
+                while (xStart >= 0 && /[0-9.]/.test(expr[xStart])) {
+                  xStart--;
+                }
+                xStart++;
+                
+                if (xStart <= xEnd) {
+                  const baseExpr = expr.substring(xStart, xEnd + 1);
+                  const replacement = `${baseExpr} ${op} (${baseExpr} * (${Y} / 100))`;
+                  expr = expr.substring(0, xStart) + replacement + expr.substring(pctIdx + 1);
+                  continue;
+                }
+              }
+            }
+            
+            // For multiplication, division, or non-operator fallback, convert to fraction of 100
+            const replacement = `(${Y} / 100)`;
+            expr = expr.substring(0, yStart) + replacement + expr.substring(pctIdx + 1);
+          }
+          
+          const res = Function(`"use strict"; return (${expr})`)();
+          setCalcResult(Number(res).toLocaleString(undefined, { maximumFractionDigits: 4 }));
+        }
+      } catch (e) {
+        setCalcResult("Error");
+      }
+    } else {
+      setCalcInput((prev) => prev + val);
+    }
+  };
+
+  // --- Currency Converter State ---
+  const [currencyAmount, setCurrencyAmount] = useState("100");
+  const [fromCurrency, setFromCurrency] = useState("USD");
+  const [toCurrency, setToCurrency] = useState("MYR");
+  const [rates, setRates] = useState<Record<string, number>>(EXCHANGE_RATES);
+  const [ratesUpdatedTime, setRatesUpdatedTime] = useState<string>("Offline cache");
+  const [isUpdatingRates, setIsUpdatingRates] = useState<boolean>(false);
+
+  const fetchRates = async () => {
+    setIsUpdatingRates(true);
+    try {
+      const response = await fetch("/api/currency/rates");
+      if (response.ok) {
+        const data = await response.json();
+        if (data.rates) {
+          const fetchedRates: Record<string, number> = {};
+          Object.keys(EXCHANGE_RATES).forEach(cur => {
+            if (data.rates[cur] !== undefined) {
+              fetchedRates[cur] = data.rates[cur];
+            } else {
+              fetchedRates[cur] = EXCHANGE_RATES[cur];
+            }
+          });
+          setRates(fetchedRates);
+          if (data.time_last_update_utc) {
+            setRatesUpdatedTime(new Date(data.time_last_update_utc).toLocaleString());
+          } else {
+            setRatesUpdatedTime(new Date().toLocaleString());
+          }
+        }
+      }
+    } catch (e) {
+      console.error("Error fetching rates, utilizing fallback standard rates", e);
+    } finally {
+      setIsUpdatingRates(false);
+    }
+  };
+
+  React.useEffect(() => {
+    fetchRates();
+  }, []);
+
+  const handleSwapCurrencies = () => {
+    const temp = fromCurrency;
+    setFromCurrency(toCurrency);
+    setToCurrency(temp);
+  };
+
+  const getConvertedAmount = (): string => {
+    const amt = parseFloat(currencyAmount) || 0;
+    const rateFrom = rates[fromCurrency] || 1;
+    const rateTo = rates[toCurrency] || 1;
+    const converted = (amt / rateFrom) * rateTo;
+    return converted.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+
+  // --- Advanced AI Bill Splitter State ---
+  const [friends, setFriends] = useState<string[]>(["Me", "Sarah", "Devon"]);
+  const [newFriend, setNewFriend] = useState("");
+  const [scantStatus, setScantStatus] = useState<string | null>(null);
+  const [scantSuccess, setScantSuccess] = useState<"success" | "warning" | "error" | null>(null);
+  const [isScanningBill, setIsScanningBill] = useState(false);
+  const [splitterImage, setSplitterImage] = useState<string | null>(null);
+  const [cameraActive, setCameraActive] = useState(false);
+
+  // Parsed item list
+  const [receiptItems, setReceiptItems] = useState<Item[]>([
+    { name: "Crispy Seabass Steak", price: 42.00, assignedTo: ["Me"] },
+    { name: "Wagyu Garlic Fried Rice", price: 58.00, assignedTo: ["Sarah", "Devon"] },
+    { name: "Premium Match Milk Matcha", price: 16.00, assignedTo: ["Sarah"] },
+    { name: "Truffle Parmigiano Fries", price: 24.00, assignedTo: ["Me", "Sarah", "Devon"] },
+  ]);
+  const [receiptTax, setReceiptTax] = useState(14.00); // e.g. service tax/GST
+  const [receiptDiscount, setReceiptDiscount] = useState(10.00); // discount voucher
+  const [receiptServiceCharge, setReceiptServiceCharge] = useState(6.00); // service charge / tip
+  const [taxSplitMode, setTaxSplitMode] = useState<"proportional" | "equal">("proportional");
+  const [serviceChargeSplitMode, setServiceChargeSplitMode] = useState<"proportional" | "equal">("proportional");
+  const [copiedText, setCopiedText] = useState(false);
+
+  // States for adding custom items in Step 3
+  const [newItemName, setNewItemName] = useState("");
+  const [newItemPrice, setNewItemPrice] = useState("");
+
+  const handleAddReceiptItem = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsedPrice = parseFloat(newItemPrice);
+    if (newItemName.trim() && !isNaN(parsedPrice) && parsedPrice >= 0) {
+      setReceiptItems([
+        ...receiptItems,
+        {
+          name: newItemName.trim(),
+          price: parsedPrice,
+          assignedTo: ["Me"]
+        }
+      ]);
+      setNewItemName("");
+      setNewItemPrice("");
+    }
+  };
+
+  const handleRemoveReceiptItem = (indexToRemove: number) => {
+    setReceiptItems(receiptItems.filter((_, idx) => idx !== indexToRemove));
+  };
+
+  // Camera elements helper references
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  // Start direct/native device camera capture
+  const startCamera = async () => {
+    try {
+      setCameraActive(true);
+      setScantStatus("Initializing device camera...");
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" }
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.play();
+      }
+      setScantStatus(null);
+    } catch (err) {
+      console.error("Camera permissions error:", err);
+      setScantStatus("Failed to access device camera. Please check browser permissions.");
+      setCameraActive(false);
+    }
+  };
+
+  // Snap photo frame to scan with AI
+  const capturePhoto = () => {
+    if (videoRef.current && canvasRef.current) {
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL("image/png");
+        setSplitterImage(dataUrl);
+        stopCamera();
+        handleAISplitReceipt(dataUrl);
+      }
+    }
+  };
+
+  // Close stream
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+    }
+    setCameraActive(false);
+  };
+
+  // Upload custom file locally
+  const handleLocalReceiptUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64 = reader.result as string;
+        setSplitterImage(base64);
+        handleAISplitReceipt(base64);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Trigger Gemini API Parser inside server
+  const handleAISplitReceipt = async (base64String: string) => {
+    setIsScanningBill(true);
+    setScantStatus("Gemini is reading receipt text structure...");
+    setScantSuccess("warning");
+    try {
+      const response = await fetch("/api/ai/split-bill", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          image: {
+            base64: base64String,
+            mimeType: "image/png"
+          }
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error("Unable to parse. Make sure receipt has clear text.");
+      }
+
+      const parsedData = await response.json();
+      if (parsedData.items && parsedData.items.length > 0) {
+        const itemAllocations: Item[] = parsedData.items.map((it: any) => ({
+          name: it.name,
+          price: parseFloat(it.price) || 0,
+          assignedTo: ["Me"] // default assign to person
+        }));
+        setReceiptItems(itemAllocations);
+        setReceiptTax(parseFloat(parsedData.tax) || 0);
+        setReceiptDiscount(parseFloat(parsedData.discount) || 0);
+        
+        if (parsedData.isFallback) {
+          setScantStatus("Scan unsuccessful (Gemini API key not configured). Loaded fallback sample receipt.");
+          setScantSuccess("warning");
+        } else {
+          setScantStatus("AI Split scanned successfully!");
+          setScantSuccess("success");
+         }
+      } else {
+        setScantStatus("No items detected. Loaded sample receipt data.");
+        setScantSuccess("warning");
+      }
+    } catch (e: any) {
+      console.error(e);
+      setScantStatus("Scan failed. Sample parsed receipt loaded for custom splitting.");
+      setScantSuccess("error");
+    } finally {
+      setIsScanningBill(false);
+    }
+  };
+
+  // Dynamic Friends Session Manager
+  const handleAddFriend = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newFriend.trim() && !friends.includes(newFriend.trim())) {
+      setFriends([...friends, newFriend.trim()]);
+      setNewFriend("");
+    }
+  };
+
+  const handleRemoveFriend = (name: string) => {
+    setFriends(friends.filter(f => f !== name));
+    // Remove assignment associations
+    setReceiptItems(receiptItems.map(item => ({
+      ...item,
+      assignedTo: item.assignedTo.filter(f => f !== name)
+    })));
+  };
+
+  // Map item assignments toggling - completely immutable to trigger instant, reliable React rerenders
+  const toggleItemAssignment = (itemIdx: number, partner: string) => {
+    setReceiptItems(prevItems => 
+      prevItems.map((item, idx) => 
+        idx === itemIdx 
+          ? {
+              ...item,
+              assignedTo: item.assignedTo.includes(partner)
+                ? item.assignedTo.filter(p => p !== partner)
+                : [...item.assignedTo, partner]
+            }
+          : item
+      )
+    );
+  };
+
+  // Proportional math splitter calculation!
+  // Subtotal calculated -> Contribution portion computed -> advanced equal/proportional split rules applied
+  const calculateSplitBreakdown = () => {
+    const breakdown: Record<string, { subtotal: number; itemsList: string[]; taxShare: number; serviceChargeShare: number; discountShare: number; total: number }> = {};
+    
+    // Initialize friends
+    friends.forEach(f => {
+      breakdown[f] = { subtotal: 0, itemsList: [], taxShare: 0, serviceChargeShare: 0, discountShare: 0, total: 0 };
+    });
+
+    let totalCalculatedSubtotal = 0;
+
+    // First, pass through each item and split the item's cost amongst checked/assigned people
+    receiptItems.forEach(item => {
+      const assigneesCount = item.assignedTo.length;
+      if (assigneesCount > 0) {
+        const splitPrice = item.price / assigneesCount;
+        item.assignedTo.forEach(person => {
+          if (breakdown[person]) {
+            breakdown[person].subtotal += splitPrice;
+            const shareText = assigneesCount > 1
+              ? `• ${item.name} (RM ${splitPrice.toFixed(2)} - 1/${assigneesCount} share of RM ${item.price.toFixed(2)})`
+              : `• ${item.name} (RM ${splitPrice.toFixed(2)})`;
+            breakdown[person].itemsList.push(shareText);
+          }
+        });
+        totalCalculatedSubtotal += item.price;
+      }
+    });
+
+    // Count friends participating in this bill split (subtotal > 0)
+    const activeParticipants = friends.filter(friend => breakdown[friend] && breakdown[friend].subtotal > 0);
+    const activeCount = activeParticipants.length;
+
+    // Advanced proportional / equal allocation of tax, service charges, and discounts
+    friends.forEach(person => {
+      const target = breakdown[person];
+      if (totalCalculatedSubtotal > 0 && target.subtotal > 0) {
+        // Calculate the discount rate as Total Discount / Total Subtotal (percentage reduction weight)
+        const discountRate = receiptDiscount / totalCalculatedSubtotal;
+        target.discountShare = target.subtotal * discountRate;
+
+        // Apply chosen split mode for tax & fees
+        if (taxSplitMode === "equal") {
+          target.taxShare = activeCount > 0 ? (receiptTax / activeCount) : 0;
+        } else {
+          const proportion = target.subtotal / totalCalculatedSubtotal;
+          target.taxShare = proportion * receiptTax;
+        }
+
+        // Apply chosen split mode for service charge / delivery fees
+        if (serviceChargeSplitMode === "equal") {
+          target.serviceChargeShare = activeCount > 0 ? (receiptServiceCharge / activeCount) : 0;
+        } else {
+          const proportion = target.subtotal / totalCalculatedSubtotal;
+          target.serviceChargeShare = proportion * receiptServiceCharge;
+        }
+
+        // Final total owed for this participant
+        target.total = target.subtotal + target.taxShare + target.serviceChargeShare - target.discountShare;
+      }
+    });
+
+    return { breakdown, totalCalculatedSubtotal };
+  };
+
+  const { breakdown, totalCalculatedSubtotal } = calculateSplitBreakdown();
+
+  // Generate clean, formatted shareable clipboard text
+  const shareableText = () => {
+    let output = `🧾 *AURA SMART BILL SPLIT SUMMARY*\n`;
+    output += `-------------------------------------\n`;
+    output += `Total Receipt Subtotal: RM ${totalCalculatedSubtotal.toFixed(2)}\n`;
+    if (receiptTax > 0) {
+      output += `Taxes & Fees: RM ${receiptTax.toFixed(2)} (${taxSplitMode === "equal" ? "Split Equally" : "Split Proportionally"})\n`;
+    }
+    if (receiptServiceCharge > 0) {
+      output += `Service Charges: RM ${receiptServiceCharge.toFixed(2)} (${serviceChargeSplitMode === "equal" ? "Split Equally" : "Split Proportionally"})\n`;
+    }
+    if (receiptDiscount > 0) {
+      const discountPercent = totalCalculatedSubtotal > 0 ? ((receiptDiscount / totalCalculatedSubtotal) * 100).toFixed(1) : "0.0";
+      output += `Discounts (proportional -${discountPercent}%): -RM ${receiptDiscount.toFixed(2)}\n`;
+    }
+    output += `Grand Total Owes: RM ${(totalCalculatedSubtotal + receiptTax + receiptServiceCharge - receiptDiscount).toFixed(2)}\n\n`;
+
+    output += `*Individual Breakdown:*\n`;
+    friends.forEach(f => {
+      const bObj = breakdown[f];
+      if (bObj && bObj.total > 0) {
+        output += `👤 *${f} owes RM ${bObj.total.toFixed(2)}*\n`;
+        output += `   ├ Items:\n      ${bObj.itemsList.join("\n      ")}\n`;
+        
+        const subDetails = [];
+        subDetails.push(`RM ${bObj.subtotal.toFixed(2)} subtotal`);
+        if (bObj.taxShare > 0) {
+          subDetails.push(`+RM ${bObj.taxShare.toFixed(2)} tax (${taxSplitMode === "equal" ? "equal" : "proportional"})`);
+        }
+        if (bObj.serviceChargeShare > 0) {
+          subDetails.push(`+RM ${bObj.serviceChargeShare.toFixed(2)} srv. chg (${serviceChargeSplitMode === "equal" ? "equal" : "proportional"})`);
+        }
+        if (bObj.discountShare > 0) {
+          subDetails.push(`-RM ${bObj.discountShare.toFixed(2)} discount (proportional)`);
+        }
+        output += `   └ Math: ${subDetails.join(" ")}\n\n`;
+      }
+    });
+    output += `Generated via Aura Personal Financial AI Coach.`;
+    return output;
+  };
+
+  const handleCopyToClipboard = () => {
+    navigator.clipboard.writeText(shareableText());
+    setCopiedText(true);
+    setTimeout(() => setCopiedText(false), 2000);
+  };
+
+  return (
+    <div className="bg-[#161B22] border border-slate-800 rounded-2xl shadow-xl overflow-hidden mt-6">
+      {/* Header Utilities Selector */}
+      <div className="bg-[#11141B] px-5 py-4 border-b border-slate-800 flex flex-wrap justify-between items-center gap-3">
+        <div className="flex items-center gap-2">
+          <Sparkles className="w-4 h-4 text-emerald-400 animate-pulse" />
+          <h3 className="text-xs font-bold text-white uppercase tracking-wider">Aura Intelligent Smart Utilities</h3>
+        </div>
+
+        {/* Action segment sub tabs */}
+        <div className="flex gap-1.5 p-1 bg-[#0A0B0E] rounded-xl border border-slate-850">
+          <button
+            onClick={() => setActiveSubTab('calc')}
+            className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${activeSubTab === 'calc' ? 'bg-emerald-500 text-black shadow-md' : 'text-slate-400 hover:text-slate-200'}`}
+          >
+            <div className="flex items-center gap-1">
+              <Calculator className="w-3.5 h-3.5" />
+              <span>Calculator</span>
+            </div>
+          </button>
+          <button
+            onClick={() => setActiveSubTab('currency')}
+            className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${activeSubTab === 'currency' ? 'bg-emerald-500 text-black shadow-md' : 'text-slate-400 hover:text-slate-200'}`}
+          >
+            <div className="flex items-center gap-1">
+              <Coins className="w-3.5 h-3.5" />
+              <span>Currency</span>
+            </div>
+          </button>
+          <button
+            onClick={() => setActiveSubTab('splitter')}
+            className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${activeSubTab === 'splitter' ? 'bg-emerald-500 text-black shadow-md' : 'text-slate-400 hover:text-slate-200'}`}
+          >
+            <div className="flex items-center gap-1">
+              <Users className="w-3.5 h-3.5" />
+              <span>AI Bill Splitter</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      {/* Utilities Main Display Frame */}
+      <div className="p-5 sm:p-6">
+        
+        {/* Sub-tab: Calculator */}
+        {activeSubTab === 'calc' && (
+          <div className="max-w-xs mx-auto space-y-4">
+            {/* Screen */}
+            <div className="bg-[#0A0B0E] p-4 rounded-xl border border-slate-800 flex flex-col justify-end text-right min-h-[72px] shadow-inner font-mono">
+              <span className="text-xs text-slate-500 truncate">{calcInput || "0"}</span>
+              {calcResult !== null && (
+                <span className="text-lg font-bold text-emerald-400 mt-1">{calcResult}</span>
+              )}
+            </div>
+
+            {/* Matrix buttons */}
+            <div className="grid grid-cols-4 gap-2">
+              {[
+                "C", "(", ")", "%",
+                "7", "8", "9", "/",
+                "4", "5", "6", "*",
+                "1", "2", "3", "-",
+                "0", ".", "=", "+"
+              ].map((btn) => (
+                <button
+                  key={btn}
+                  onClick={() => handleCalcBtn(btn)}
+                  className={`py-3 rounded-lg text-xs font-mono font-bold transition cursor-pointer ${
+                    btn === "C" ? "bg-rose-500/15 text-rose-400 border border-rose-500/30 hover:bg-rose-500/25" :
+                    btn === "=" ? "bg-emerald-500 text-black hover:bg-emerald-600 font-extrabold shadow-[0_0_12px_rgba(16,185,129,0.2)]" :
+                    ["+", "-", "*", "/", "(", ")", "%"].includes(btn) ? "bg-[#11141B] text-emerald-400 hover:bg-slate-850 border border-slate-800/80" :
+                    "bg-[#0A0B0E] text-slate-300 hover:bg-slate-900 border border-slate-850"
+                  }`}
+                >
+                  {btn}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Sub-tab: Currency Converter */}
+        {activeSubTab === 'currency' && (
+          <div className="max-w-md mx-auto space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              
+              {/* Value Input */}
+              <div className="sm:col-span-5 space-y-1">
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Base Amount</label>
+                <div className="relative">
+                  <input
+                    type="number"
+                    value={currencyAmount}
+                    onChange={e => setCurrencyAmount(e.target.value)}
+                    className="w-full bg-[#0A0B0E] border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-100 font-mono focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                  />
+                  <span className="absolute right-3 top-2.5 text-[10px] text-slate-500 uppercase font-bold">{fromCurrency}</span>
+                </div>
+              </div>
+
+              {/* Swap action button */}
+              <div className="sm:col-span-2 flex justify-center pt-4">
+                <button
+                  onClick={handleSwapCurrencies}
+                  className="p-2.5 rounded-full bg-slate-900 border border-slate-850 hover:border-emerald-500/30 text-emerald-400 transition transform hover:rotate-180 duration-300 cursor-pointer"
+                  title="Swap Currencies"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Targets selectors list */}
+              <div className="sm:col-span-5 space-y-4">
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">From</label>
+                    <select
+                      value={fromCurrency}
+                      onChange={e => setFromCurrency(e.target.value)}
+                      className="w-full bg-[#0A0B0E] border border-slate-700 rounded-xl px-2 py-2.5 text-xs text-slate-300 focus:outline-none"
+                    >
+                      {Object.keys(rates).map(cur => (
+                        <option key={cur} value={cur}>{cur}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">To</label>
+                    <select
+                      value={toCurrency}
+                      onChange={e => setToCurrency(e.target.value)}
+                      className="w-full bg-[#0A0B0E] border border-slate-700 rounded-xl px-2 py-2.5 text-xs text-slate-300 focus:outline-none"
+                    >
+                      {Object.keys(rates).map(cur => (
+                        <option key={cur} value={cur}>{cur}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            {/* Results output panel */}
+            <div className="bg-[#0A0B0E] p-4 rounded-xl border border-slate-800 text-center font-mono space-y-3">
+              <div>
+                <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Live Mid-Market Exchange rate Conversion</span>
+                <div className="text-xl font-bold text-emerald-400 mt-1">
+                  {parseFloat(currencyAmount).toLocaleString()} {fromCurrency} = {getConvertedAmount()} {toCurrency}
+                </div>
+                <span className="text-[9px] text-slate-600 block mt-1">
+                  1 {fromCurrency} ≈ {((rates[toCurrency] || 1) / (rates[fromCurrency] || 1)).toFixed(4)} {toCurrency}
+                </span>
+              </div>
+              <div className="pt-2 border-t border-slate-800/60 flex flex-wrap gap-2 justify-between items-center text-[10px] text-slate-500">
+                <span className="truncate">Rates update: {ratesUpdatedTime}</span>
+                <button 
+                  onClick={fetchRates}
+                  disabled={isUpdatingRates}
+                  className="px-2.5 py-1 bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-emerald-500/30 text-emerald-400 hover:text-emerald-300 font-extrabold rounded-lg transition disabled:opacity-50 cursor-pointer flex items-center gap-1 shrink-0"
+                >
+                  <RefreshCw className={`w-3 h-3 ${isUpdatingRates ? 'animate-spin' : ''}`} />
+                  {isUpdatingRates ? "Updating..." : "Refresh rates"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Sub-tab: Advanced AI Bill Splitter */}
+        {activeSubTab === 'splitter' && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+              
+              {/* Matrix Control Left Col: Receipts capturing inputs and Friends Managers */}
+              <div className="xl:col-span-4 space-y-4">
+                
+                {/* 1. Receipts scanning triggers */}
+                <div className="border border-slate-800 rounded-xl p-4 bg-slate-900/30 space-y-3">
+                  <label className="text-xs font-bold text-slate-300 block uppercase tracking-widest">Step 1: Receipt Photo Scan</label>
+                  
+                  {cameraActive ? (
+                    <div className="space-y-2">
+                      <div className="relative border border-emerald-500 rounded-xl overflow-hidden bg-black max-h-[180px] flex items-center justify-center">
+                        <video ref={videoRef} className="w-full h-auto object-cover" autoPlay playsInline></video>
+                        <canvas ref={canvasRef} className="hidden"></canvas>
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={capturePhoto}
+                          className="flex-1 bg-emerald-500 hover:bg-emerald-600 text-black font-bold text-[10px] py-1.5 rounded-lg text-center"
+                        >
+                          Snap Frame
+                        </button>
+                        <button
+                          onClick={stopCamera}
+                          className="px-2.5 bg-rose-500/10 text-rose-400 text-[10px] border border-rose-500/20 rounded-lg hover:bg-rose-500/20"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        onClick={startCamera}
+                        className="py-2.5 px-3 bg-[#0A0B0E] hover:bg-slate-900 text-slate-350 border border-slate-700/80 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Camera className="w-3.5 h-3.5 text-emerald-400" /> Use Camera
+                      </button>
+                      <label className="py-2.5 px-3 bg-[#0A0B0E] hover:bg-slate-900 text-slate-350 border border-slate-700/80 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1.5 cursor-pointer text-center">
+                        <span>Select Photo</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleLocalReceiptUpload}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+                  )}
+
+                  {scantStatus && (
+                    <div className={`text-[11px] font-medium p-2.5 rounded-lg border flex items-start gap-2 ${
+                      scantSuccess === "success"
+                        ? "bg-emerald-505/10 border-emerald-500/20 text-emerald-400"
+                        : scantSuccess === "error"
+                        ? "bg-rose-500/10 border-rose-500/20 text-rose-450 font-bold animate-pulse"
+                        : "bg-amber-500/10 border-amber-500/20 text-amber-400 font-semibold"
+                    }`}>
+                      {scantSuccess === "success" ? (
+                        <CheckCircle className="w-3.5 h-3.5 shrink-0 text-emerald-400 mt-0.5" />
+                      ) : scantSuccess === "error" ? (
+                        <XCircle className="w-3.5 h-3.5 shrink-0 text-rose-400 mt-0.5" />
+                      ) : (
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-500 mt-0.5" />
+                      )}
+                      <span>{scantStatus}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* 2. Friends roster session list */}
+                <div className="border border-slate-800 rounded-xl p-4 bg-slate-900/30 space-y-3">
+                  <span className="text-xs font-bold text-slate-300 block uppercase tracking-widest">Step 2: Friend List Manager</span>
+                  
+                  <form onSubmit={handleAddFriend} className="flex gap-1.5">
+                    <input
+                      type="text"
+                      value={newFriend}
+                      onChange={e => setNewFriend(e.target.value)}
+                      placeholder="e.g. Samuel"
+                      className="flex-1 bg-[#0A0B0E] border border-slate-750 text-xs px-2.5 py-1.5 rounded-lg text-white focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      className="bg-emerald-500 hover:bg-emerald-600 text-black font-bold px-2 rounded-lg text-xs"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </button>
+                  </form>
+
+                  <div className="flex flex-wrap gap-1.5 max-h-[120px] overflow-y-auto pr-1">
+                    {friends.map(f => (
+                      <div
+                        key={f}
+                        className="flex items-center gap-1 text-[10px] font-bold py-1 px-2.5 bg-[#0A0B0E] border border-slate-800 text-slate-300 rounded-full"
+                      >
+                        <span>{f}</span>
+                        {f !== "Me" && (
+                          <button
+                            onClick={() => handleRemoveFriend(f)}
+                            className="text-rose-400 hover:text-rose-600"
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+              </div>
+
+              {/* Dynamic Items-Friends Checklist Matrix Center */}
+              <div className="xl:col-span-8 space-y-4">
+                <div className="border border-slate-800 rounded-xl p-4 bg-slate-900/10 space-y-3 overflow-x-auto">
+                  <span className="text-xs font-bold text-slate-300 block uppercase tracking-widest px-4 pt-3">Step 3: Receipt Item Assignment Matrix</span>
+                  
+                  {/* Manually Add Item to Splitter */}
+                  <div className="px-4 py-3 bg-slate-950/40 rounded-xl border border-slate-850 m-4 space-y-2">
+                    <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest block">Add custom receipt item</span>
+                    <form onSubmit={handleAddReceiptItem} className="flex gap-2 items-center flex-wrap sm:flex-nowrap">
+                      <input
+                        type="text"
+                        value={newItemName}
+                        onChange={e => setNewItemName(e.target.value)}
+                        placeholder="e.g. Garlic Naan"
+                        className="flex-1 min-w-[120px] bg-[#0A0B0E] border border-slate-750 text-xs px-2.5 py-1.5 rounded-lg text-white font-medium focus:outline-none focus:border-emerald-500/50"
+                      />
+                      <div className="relative w-28 shrink-0">
+                        <span className="absolute left-2.5 top-2 text-[10px] font-mono text-slate-500">RM</span>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={newItemPrice}
+                          onChange={e => setNewItemPrice(e.target.value)}
+                          placeholder="0.00"
+                          className="w-full bg-[#0A0B0E] border border-slate-750 text-xs pl-8 pr-2.5 py-1.5 rounded-lg text-white font-mono focus:outline-none focus:border-emerald-500/50"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        className="bg-emerald-500 hover:bg-emerald-600 text-black font-extrabold text-xs px-3.5 py-1.5 rounded-lg cursor-pointer transition flex items-center gap-1 shrink-0"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Add Item</span>
+                      </button>
+                    </form>
+                  </div>
+
+                  {/* Desktop View Table */}
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full text-left text-xs text-slate-300">
+                      <thead className="text-[10px] text-slate-500 uppercase font-mono border-b border-slate-800/80">
+                        <tr>
+                          <th className="py-2.5 px-4 font-semibold">Item & Unit Cost</th>
+                          <th className="py-2.5 px-4 font-semibold">Price</th>
+                          <th className="py-2.5 px-4 font-semibold text-center">Split Assignment Checkbox Matrix</th>
+                          <th className="py-2.5 px-4 font-semibold text-center w-12">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-800/40">
+                        {receiptItems.length === 0 ? (
+                          <tr>
+                            <td colSpan={4} className="py-8 px-4 text-center text-slate-500 italic">
+                              No items in the receipt yet. Fill out the "Add custom receipt item" form above, or try scanning/uploading a receipt image!
+                            </td>
+                          </tr>
+                        ) : (
+                          receiptItems.map((item, itemIdx) => (
+                            <tr key={`${item.name}-${itemIdx}`} className="hover:bg-slate-900/30 transition">
+                              <td className="py-3 px-4">
+                                <span className="font-semibold text-slate-200">{item.name}</span>
+                                <div className="text-[10px] text-slate-500 mt-0.5">
+                                  {item.assignedTo.length > 0 
+                                    ? `Shared by: ${item.assignedTo.join(", ")} (RM ${(item.price / item.assignedTo.length).toFixed(2)} each)` 
+                                    : "❌ Not assigned to anyone yet"}
+                                </div>
+                              </td>
+                              <td className="py-3 px-4 font-mono font-semibold text-slate-200">RM {item.price.toFixed(2)}</td>
+                              <td className="py-3 px-4">
+                                <div className="flex justify-center items-center gap-2">
+                                  {friends.map(partner => {
+                                    const checked = item.assignedTo.includes(partner);
+                                    return (
+                                      <button
+                                        key={partner}
+                                        onClick={() => toggleItemAssignment(itemIdx, partner)}
+                                        className={`py-1.5 px-2.5 rounded-md border text-[10px] font-mono font-semibold flex items-center gap-1 cursor-pointer transition ${
+                                          checked 
+                                            ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-400 font-bold" 
+                                            : "bg-[#0A0B0E] border-slate-800 text-slate-500 hover:text-slate-300"
+                                        }`}
+                                        title={`Assign item to ${partner}`}
+                                      >
+                                        {checked ? <UserCheck className="w-3.5 h-3.5 text-emerald-400" /> : <div className="w-3 h-3 border border-slate-700 rounded-full" />}
+                                        <span>{partner}</span>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </td>
+                              <td className="py-3 px-4 text-center">
+                                <button
+                                  onClick={() => handleRemoveReceiptItem(itemIdx)}
+                                  className="p-1.5 text-rose-400 hover:text-rose-300 hover:bg-rose-950/20 rounded cursor-pointer transition"
+                                  title="Delete Item"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5 mx-auto" />
+                                </button>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Mobile View Card Grid Stack: Optimized for touch targets & avoids squishing */}
+                  <div className="block md:hidden space-y-3 px-2 pb-2">
+                    {receiptItems.length === 0 ? (
+                      <div className="py-8 px-4 text-center text-slate-500 italic border border-dashed border-slate-800 rounded-xl">
+                        No items in the receipt yet. Fill out the "Add custom receipt item" form above, or try scanning/uploading a receipt image!
+                      </div>
+                    ) : (
+                      receiptItems.map((item, itemIdx) => {
+                        const hasAssignees = item.assignedTo.length > 0;
+                        return (
+                          <div 
+                            key={`${item.name}-${itemIdx}`} 
+                            className="bg-[#0A0B0E]/60 border border-slate-800 rounded-xl p-3.5 space-y-3"
+                          >
+                            <div className="flex justify-between items-start gap-2">
+                              <div className="space-y-0.5">
+                                <h4 className="font-bold text-xs text-slate-200">{item.name}</h4>
+                                <span className="font-mono text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">RM {item.price.toFixed(2)}</span>
+                              </div>
+                              <button
+                                onClick={() => handleRemoveReceiptItem(itemIdx)}
+                                className="p-2 text-rose-400 hover:text-rose-300 bg-rose-950/10 hover:bg-rose-950/30 rounded-lg cursor-pointer transition border border-rose-900/30"
+                                title="Delete Item"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+
+                            <div className="pt-2 border-t border-slate-800/60">
+                              <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest block mb-1">Assign to:</span>
+                              <div className="grid grid-cols-2 gap-2">
+                                {friends.map(partner => {
+                                  const checked = item.assignedTo.includes(partner);
+                                  return (
+                                    <button
+                                      key={partner}
+                                      onClick={() => toggleItemAssignment(itemIdx, partner)}
+                                      className={`py-2.5 px-3 rounded-lg border text-[11px] font-mono font-bold flex items-center justify-center gap-1.5 cursor-pointer transition duration-150 ${
+                                        checked 
+                                          ? "bg-emerald-500/15 border-emerald-500/50 text-emerald-450 font-extrabold shadow-[0_0_8px_rgba(16,185,129,0.1)]" 
+                                          : "bg-[#0A0B0E] border-slate-800 text-slate-400 hover:text-slate-300"
+                                      }`}
+                                      title={`Toggle ${partner}`}
+                                    >
+                                      {checked ? <UserCheck className="w-3.5 h-3.5 text-emerald-105" /> : <div className="w-3.5 h-3.5 border border-slate-700/80 rounded-full" />}
+                                      <span className="truncate">{partner}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                            
+                            <div className="text-[10px] text-slate-400 bg-slate-950/60 px-2.5 py-1.5 rounded-lg border border-slate-850/60 flex justify-between items-center">
+                              <span>Per Person:</span>
+                              <strong className={hasAssignees ? "text-emerald-400 font-mono font-bold" : "text-rose-400"}>
+                                {hasAssignees 
+                                  ? `RM ${(item.price / item.assignedTo.length).toFixed(2)}` 
+                                  : "❌ Unassigned"}
+                              </strong>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  {/* Manual configuration of tax/discount totals */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border-t border-slate-800/80 bg-slate-900/30">
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Receipt Total Tax & Fees (RM)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={receiptTax}
+                        onChange={e => setReceiptTax(parseFloat(e.target.value) || 0)}
+                        className="w-full bg-[#0A0B0E] border border-slate-750 text-xs px-2.5 py-1.5 rounded-lg text-slate-200 font-mono focus:outline-none focus:border-emerald-500/50"
+                      />
+                      <div className="flex gap-1 mt-1.5 bg-slate-950 p-0.5 rounded-lg border border-slate-850">
+                        <button
+                          type="button"
+                          onClick={() => setTaxSplitMode("proportional")}
+                          className={`flex-1 py-1 text-[9px] font-bold uppercase tracking-wider rounded-md transition cursor-pointer ${
+                            taxSplitMode === "proportional"
+                              ? "bg-slate-800 text-emerald-400"
+                              : "text-slate-500 hover:text-slate-350"
+                          }`}
+                        >
+                          Proportional
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setTaxSplitMode("equal")}
+                          className={`flex-1 py-1 text-[9px] font-bold uppercase tracking-wider rounded-md transition cursor-pointer ${
+                            taxSplitMode === "equal"
+                              ? "bg-slate-800 text-emerald-400"
+                              : "text-slate-500 hover:text-slate-350"
+                          }`}
+                        >
+                          Split Equally
+                        </button>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Receipt Total Service Charge (RM)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={receiptServiceCharge}
+                        onChange={e => setReceiptServiceCharge(parseFloat(e.target.value) || 0)}
+                        className="w-full bg-[#0A0B0E] border border-slate-750 text-xs px-2.5 py-1.5 rounded-lg text-slate-200 font-mono focus:outline-none focus:border-emerald-500/50"
+                      />
+                      <div className="flex gap-1 mt-1.5 bg-slate-950 p-0.5 rounded-lg border border-slate-850">
+                        <button
+                          type="button"
+                          onClick={() => setServiceChargeSplitMode("proportional")}
+                          className={`flex-1 py-1 text-[9px] font-bold uppercase tracking-wider rounded-md transition cursor-pointer ${
+                            serviceChargeSplitMode === "proportional"
+                              ? "bg-slate-800 text-emerald-400"
+                              : "text-slate-500 hover:text-slate-350"
+                          }`}
+                        >
+                          Proportional
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setServiceChargeSplitMode("equal")}
+                          className={`flex-1 py-1 text-[9px] font-bold uppercase tracking-wider rounded-md transition cursor-pointer ${
+                            serviceChargeSplitMode === "equal"
+                              ? "bg-slate-800 text-emerald-400"
+                              : "text-slate-500 hover:text-slate-350"
+                          }`}
+                        >
+                          Split Equally
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Receipt Total Discounts / Vouchers (RM)</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        value={receiptDiscount}
+                        onChange={e => setReceiptDiscount(parseFloat(e.target.value) || 0)}
+                        className="w-full bg-[#0A0B0E] border border-slate-750 text-xs px-2.5 py-1.5 rounded-lg text-slate-200 font-mono focus:outline-none focus:border-emerald-500/50"
+                      />
+                      <span className="text-[9px] text-slate-500 block mt-2 text-center italic">Applied using proportional discount rate weight</span>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+
+            </div>
+
+            {/* Split Breakdown Outcomes Summary Table */}
+            <div className="pt-4 border-t border-slate-800">
+              <div className="bg-[#0A0B0E] border border-slate-800 p-4 rounded-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div className="space-y-1">
+                  <p className="text-xs font-bold text-slate-200 uppercase tracking-wider">Dynamic owes sum breakdown</p>
+                  <p className="text-[10px] text-slate-500">
+                    Each person pays their designated item subtotal + a {taxSplitMode === "equal" ? "equal (flat split)" : "proportional (%)"} share of the RM {receiptTax} tax + {serviceChargeSplitMode === "equal" ? "equal (flat split)" : "proportional (%)"} share of the RM {receiptServiceCharge} service charge minus a proportional discount of the RM {receiptDiscount} discount.
+                  </p>
+                </div>
+                
+                <button
+                  onClick={handleCopyToClipboard}
+                  className="bg-emerald-500 hover:bg-emerald-600 font-bold text-black text-xs py-2 px-4 rounded-xl transition flex items-center gap-1.5 shadow-lg shrink-0 cursor-pointer"
+                >
+                  {copiedText ? <Check className="w-4 h-4 text-black" /> : <Copy className="w-4 h-4" />}
+                  <span>{copiedText ? "Copied clipboard!" : "Copy Shareable WhatsApp Receipt"}</span>
+                </button>
+              </div>
+
+              {/* Grid of Friends debts */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+                {friends.map(partner => {
+                  const bObj = breakdown[partner];
+                  const hasOwes = bObj && bObj.total > 0;
+                  return (
+                    <div
+                      key={partner}
+                      className={`border p-4 rounded-xl space-y-2 bg-slate-900/40 relative overflow-hidden ${
+                        hasOwes ? "border-slate-800" : "border-dashed border-slate-800 opacity-60"
+                      }`}
+                    >
+                      <div className="flex justify-between items-center">
+                        <span className="font-bold text-xs text-white uppercase">{partner}</span>
+                        {hasOwes && (
+                          <span className="font-mono text-[9px] bg-slate-800 px-1.5 py-0.5 rounded text-emerald-400 font-bold">
+                            Active owes
+                          </span>
+                        )}
+                      </div>
+                      <div className="font-mono text-lg font-bold text-emerald-400">
+                        RM {hasOwes ? bObj.total.toFixed(2) : "0.00"}
+                      </div>
+                      
+                      <div className="text-[10px] text-slate-500 space-y-2">
+                        <div className="space-y-1 mt-1 font-sans text-slate-400">
+                          <span className="text-[9px] text-slate-550 uppercase tracking-widest block font-bold">Assigned Items:</span>
+                          {hasOwes ? (
+                            <div className="max-h-[85px] overflow-y-auto space-y-1 pr-1 scrollbar-thin">
+                              {bObj.itemsList.map((itemStr, sidx) => (
+                                <div key={sidx} className="text-[10px] bg-slate-950/40 p-1.5 rounded border border-slate-900 leading-tight text-slate-350">
+                                  {itemStr}
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="text-slate-600 italic">None assigned</span>
+                          )}
+                        </div>
+                        {hasOwes && (
+                          <div className="pt-2 border-t border-slate-800/80 text-[10px] space-y-0.5">
+                            <div className="flex justify-between text-slate-400">
+                              <span>Subtotal:</span>
+                              <span className="font-mono text-slate-300">RM {bObj.subtotal.toFixed(2)}</span>
+                            </div>
+                            <div className="flex justify-between text-slate-400">
+                              <span>Tax ({taxSplitMode === "equal" ? "Equal" : "Proportional"}):</span>
+                              <span className="font-mono text-amber-500/90">+RM {bObj.taxShare.toFixed(2)}</span>
+                            </div>
+                            <div className="flex justify-between text-slate-400">
+                              <span>Srv. Chg ({serviceChargeSplitMode === "equal" ? "Equal" : "Proportional"}):</span>
+                              <span className="font-mono text-amber-500/90">+RM {bObj.serviceChargeShare.toFixed(2)}</span>
+                            </div>
+                            <div className="flex justify-between text-slate-400">
+                              <span>Discount (Proportional):</span>
+                              <span className="font-mono text-rose-400">-RM {bObj.discountShare.toFixed(2)}</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,6 @@
+{
+  "name": "AI Budget Tracker & Coach",
+  "description": "An AI-powered personal budget tracker and financial coach that analyzes income, monthly commitments, and logs using text, audio, and receipt scanning.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
