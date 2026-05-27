@@ -36,6 +36,7 @@ interface BudgetDashboardProps {
   coachingAdvice?: string;
   customCategories: string[];
   onAddCustomCategory: (cat: string) => void;
+  currencySymbol?: string;
 }
 
 const COLORS = ["#10B981", "#8B5CF6", "#F59E0B", "#EF4444", "#3B82F6", "#EC4899", "#14B8A6", "#6366F1"];
@@ -50,7 +51,8 @@ export default function BudgetDashboard({
   isGeneratingAI,
   coachingAdvice,
   customCategories,
-  onAddCustomCategory
+  onAddCustomCategory,
+  currencySymbol = "RM"
 }: BudgetDashboardProps) {
   const [incomeInput, setIncomeInput] = useState(incomeSetup.incomeAmount.toString());
   const [periodInput, setPeriodInput] = useState<'weekly' | 'monthly'>(incomeSetup.period);
@@ -168,7 +170,7 @@ export default function BudgetDashboard({
                 </form>
               ) : (
                 <div className="flex items-baseline gap-0.5 sm:gap-1 mt-1 flex-wrap">
-                  <span className="text-base sm:text-2xl font-bold tracking-tight text-white truncate">RM {monthlyIncome.toFixed(0)}</span>
+                  <span className="text-base sm:text-2xl font-bold tracking-tight text-white truncate">{currencySymbol} {monthlyIncome.toFixed(0)}</span>
                   <span className="text-[9px] sm:text-xs text-slate-500">/mo</span>
                 </div>
               )}
@@ -202,7 +204,7 @@ export default function BudgetDashboard({
             <div className="min-w-0">
               <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-widest truncate">Commitments</p>
               <div className="flex items-baseline gap-0.5 sm:gap-1 mt-1 flex-wrap">
-                <span className="text-base sm:text-2xl font-bold tracking-tight text-rose-400 truncate">RM {totalCommitments.toFixed(0)}</span>
+                <span className="text-base sm:text-2xl font-bold tracking-tight text-rose-400 truncate">{currencySymbol} {totalCommitments.toFixed(0)}</span>
                 <span className="text-[9px] sm:text-xs text-slate-500">/mo</span>
               </div>
             </div>
@@ -228,7 +230,7 @@ export default function BudgetDashboard({
               <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-widest truncate">Disposable Cap</p>
               <div className="flex items-baseline gap-0.5 sm:gap-1 mt-1 flex-wrap">
                 <span className={`text-base sm:text-2xl font-bold tracking-tight truncate ${disposableIncome < 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
-                  RM {disposableIncome.toFixed(0)}
+                  {currencySymbol} {disposableIncome.toFixed(0)}
                 </span>
                 <span className="text-[9px] sm:text-xs text-slate-500">/mo</span>
               </div>
@@ -259,7 +261,7 @@ export default function BudgetDashboard({
             <div className="min-w-0">
               <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-widest truncate">Logged Spends</p>
               <div className="flex items-baseline gap-0.5 sm:gap-1 mt-1 flex-wrap">
-                <span className="text-base sm:text-2xl font-bold tracking-tight text-white truncate">RM {currentMonthExpenses.toFixed(0)}</span>
+                <span className="text-base sm:text-2xl font-bold tracking-tight text-white truncate">{currencySymbol} {currentMonthExpenses.toFixed(0)}</span>
               </div>
             </div>
             <div className="p-1.5 sm:p-2.5 bg-amber-500/10 text-amber-500 border border-amber-500/20 rounded-lg sm:rounded-xl flex items-center justify-center shrink-0">
@@ -268,7 +270,7 @@ export default function BudgetDashboard({
           </div>
           <div className="text-[9px] sm:text-[11px] text-slate-400 mt-3 flex items-center gap-1 truncate">
             <Target className="h-3 w-3 text-emerald-400 shrink-0" />
-            <span className="truncate">Daily: RM{safeDailySpending > 0 ? safeDailySpending.toFixed(0) : "0"}</span>
+            <span className="truncate">Daily: {currencySymbol}{safeDailySpending > 0 ? safeDailySpending.toFixed(0) : "0"}</span>
           </div>
         </motion.div>
       </div>
@@ -284,7 +286,7 @@ export default function BudgetDashboard({
           <div>
             <h4 className="font-bold text-sm text-rose-300">Liability Overload Warning!</h4>
             <p className="text-xs mt-1 leading-relaxed">
-              Your fixed commitments (RM {totalCommitments.toFixed(2)}) exceed your incoming funds. Click the "Generate AI recommendations" button below to parse custom category spending safety limits or consult Jordan in the AI Coach chat.
+              Your fixed commitments ({currencySymbol} {totalCommitments.toFixed(2)}) exceed your incoming funds. Click the "Generate AI recommendations" button below to parse custom category spending safety limits or consult Jordan in the AI Coach chat.
             </p>
           </div>
         </motion.div>
@@ -421,7 +423,7 @@ export default function BudgetDashboard({
                     ))}
                   </Pie>
                   <Tooltip 
-                    formatter={(value) => `RM ${value}`}
+                    formatter={(value) => `${currencySymbol} ${value}`}
                     contentStyle={{ backgroundColor: '#11141B', borderColor: '#334155', color: '#E2E8F0', fontSize: '11px' }}
                   />
                 </PieChart>
@@ -430,7 +432,7 @@ export default function BudgetDashboard({
             {recommendations.length > 0 && (
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none mt-2">
                 <span className="text-[9px] uppercase font-mono text-slate-500">Total</span>
-                <span className="text-xs sm:text-sm font-bold text-white">RM {monthlyIncome.toFixed(0)}</span>
+                <span className="text-xs sm:text-sm font-bold text-white">{currencySymbol} {monthlyIncome.toFixed(0)}</span>
               </div>
             )}
           </div>
@@ -445,7 +447,7 @@ export default function BudgetDashboard({
                     <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: COLORS[index % COLORS.length] }}></span>
                     <span className="truncate text-[10px] sm:text-[11px]">{item.name}</span>
                   </div>
-                  <span className="font-semibold text-slate-300 font-mono text-[10px] sm:text-[11px] whitespace-nowrap">RM {item.value} ({( (item.value / (monthlyIncome || 1)) * 100).toFixed(0)}%)</span>
+                  <span className="font-semibold text-slate-300 font-mono text-[10px] sm:text-[11px] whitespace-nowrap">{currencySymbol} {item.value} ({( (item.value / (monthlyIncome || 1)) * 100).toFixed(0)}%)</span>
                 </div>
               ))
             )}
@@ -479,9 +481,9 @@ export default function BudgetDashboard({
                     </div>
                     <div className="text-right">
                       <span className={`text-xs font-bold ${isOverBudget ? 'text-rose-400 shadow-[0_0_5px_rgba(239,68,68,0.2)]' : 'text-slate-200'}`}>
-                        RM {actual.toFixed(2)}
+                        {currencySymbol} {actual.toFixed(2)}
                       </span>
-                      <span className="text-xs text-slate-500"> / RM {rec.amount.toFixed(0)}</span>
+                      <span className="text-xs text-slate-500"> / {currencySymbol} {rec.amount.toFixed(0)}</span>
                     </div>
                   </div>
                   <div className="w-full bg-[#0A0B0E] h-2 rounded-full overflow-hidden">

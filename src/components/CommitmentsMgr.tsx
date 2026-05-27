@@ -20,6 +20,7 @@ interface CommitmentsMgrProps {
   onEditCommitment: (commitment: Commitment) => void;
   onDeleteCommitment: (id: string) => void;
   onToggleCommitment: (id: string) => void;
+  currencySymbol?: string;
 }
 
 const COMMITMENT_PRESETS = [
@@ -38,7 +39,8 @@ export default function CommitmentsMgr({
   onAddCommitment,
   onEditCommitment,
   onDeleteCommitment,
-  onToggleCommitment
+  onToggleCommitment,
+  currencySymbol = "RM"
 }: CommitmentsMgrProps) {
   const [isAdding, setIsAdding] = useState(false);
   const [name, setName] = useState("");
@@ -110,7 +112,7 @@ export default function CommitmentsMgr({
         </div>
         <div className="bg-slate-900/60 px-5 py-3 rounded-2xl border border-slate-800 text-right">
           <span className="text-[10px] uppercase font-mono text-slate-500 tracking-wider block">Gross Fixed Liabilities</span>
-          <span className="text-2xl font-bold text-rose-400 font-mono">RM {totalMonthlyCommitments.toFixed(2)}</span>
+          <span className="text-2xl font-bold text-rose-400 font-mono">{currencySymbol} {totalMonthlyCommitments.toFixed(2)}</span>
           <span className="text-[10px] text-slate-500 block mt-0.5">per month</span>
         </div>
       </div>
@@ -139,7 +141,7 @@ export default function CommitmentsMgr({
                   className="w-full text-left bg-[#0A0B0E] hover:bg-slate-800 p-2.5 rounded-xl text-xs font-semibold text-slate-300 flex justify-between items-center transition border border-slate-800"
                 >
                   <span className="truncate">{preset.name}</span>
-                  <span className="text-emerald-400 font-mono font-bold ml-2">RM{preset.amount}</span>
+                  <span className="text-emerald-400 font-mono font-bold ml-2">{currencySymbol}{preset.amount}</span>
                 </button>
               ))}
             </div>
@@ -179,7 +181,7 @@ export default function CommitmentsMgr({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-slate-400">Obligation Amount (RM) *</label>
+                  <label className="text-slate-400">Obligation Amount ({currencySymbol}) *</label>
                   <input
                     type="number"
                     step="any"
@@ -327,10 +329,10 @@ export default function CommitmentsMgr({
                         <div className="flex items-center justify-between md:justify-end gap-4 border-t border-slate-800/60 md:border-t-0 pt-2.5 md:pt-0">
                           <div className="text-left md:text-right font-mono">
                             <span className="text-xs font-semibold text-slate-400 block">Amount</span>
-                            <span className="text-xs font-bold text-slate-100">RM {commitment.amount.toFixed(2)}</span>
+                            <span className="text-xs font-bold text-slate-100">{currencySymbol} {commitment.amount.toFixed(2)}</span>
                             {commitment.frequency !== 'monthly' && (
                               <span className="text-[10px] text-slate-500 block">
-                                (RM {monthlyEquivalent.toFixed(0)}/mo equivalent)
+                                ({currencySymbol} {monthlyEquivalent.toFixed(0)}/mo equivalent)
                               </span>
                             )}
                           </div>

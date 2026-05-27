@@ -1,0 +1,91 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with income setups and preferences",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "name": { "type": "string" },
+        "picture": { "type": "string" },
+        "incomeSetup": { "type": "object" },
+        "customCategories": { "type": "array" },
+        "coachingAdvice": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Financial ledger log item (either income or expense)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "type": { "type": "string" },
+        "amount": { "type": "number" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "date": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "ownerId", "type", "amount", "category", "date", "createdAt"]
+    },
+    "Commitment": {
+      "title": "Commitment",
+      "description": "Fixed recurring commitments",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "name": { "type": "string" },
+        "amount": { "type": "number" },
+        "dueDate": { "type": "string" },
+        "frequency": { "type": "string" },
+        "category": { "type": "string" },
+        "notes": { "type": "string" },
+        "isEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "ownerId", "name", "amount", "frequency", "category", "isEnabled", "createdAt"]
+    },
+    "PlanDistribution": {
+      "title": "PlanDistribution",
+      "description": "A budget recommendation item for a category",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "percentage": { "type": "number" },
+        "amount": { "type": "number" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["category", "ownerId", "percentage", "amount", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "The root human user document mapping to their Firebase UID"
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "Individual transaction documents owned by this user"
+    },
+    "/users/{userId}/commitments/{commitmentId}": {
+      "schema": "Commitment",
+      "description": "Recurring automated obligations owned by this user"
+    },
+    "/users/{userId}/plan_distributions/{distributionId}": {
+      "schema": "PlanDistribution",
+      "description": "Customized/budgeted categories owned by this user"
+    }
+  }
+}

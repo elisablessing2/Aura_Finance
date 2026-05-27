@@ -33,7 +33,13 @@ interface Item {
   assignedTo: string[]; // List of friend names
 }
 
-export default function SmartTools() {
+interface SmartToolsProps {
+  currencySymbol?: string;
+  customCategories?: string[];
+  onAddLogs?: (newLogs: any[]) => void;
+}
+
+export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
   // Navigation inside the tools container
   const [activeSubTab, setActiveSubTab] = useState<'calc' | 'currency' | 'splitter'>('calc');
 
@@ -188,7 +194,7 @@ export default function SmartTools() {
   };
 
   // --- Advanced AI Bill Splitter State ---
-  const [friends, setFriends] = useState<string[]>(["Me", "Sarah", "Devon"]);
+  const [friends, setFriends] = useState<string[]>(["Me"]);
   const [newFriend, setNewFriend] = useState("");
   const [scantStatus, setScantStatus] = useState<string | null>(null);
   const [scantSuccess, setScantSuccess] = useState<"success" | "warning" | "error" | null>(null);
@@ -197,15 +203,38 @@ export default function SmartTools() {
   const [cameraActive, setCameraActive] = useState(false);
 
   // Parsed item list
-  const [receiptItems, setReceiptItems] = useState<Item[]>([
-    { name: "Crispy Seabass Steak", price: 42.00, assignedTo: ["Me"] },
-    { name: "Wagyu Garlic Fried Rice", price: 58.00, assignedTo: ["Sarah", "Devon"] },
-    { name: "Premium Match Milk Matcha", price: 16.00, assignedTo: ["Sarah"] },
-    { name: "Truffle Parmigiano Fries", price: 24.00, assignedTo: ["Me", "Sarah", "Devon"] },
-  ]);
-  const [receiptTax, setReceiptTax] = useState(14.00); // e.g. service tax/GST
-  const [receiptDiscount, setReceiptDiscount] = useState(10.00); // discount voucher
-  const [receiptServiceCharge, setReceiptServiceCharge] = useState(6.00); // service charge / tip
+  const [receiptItems, setReceiptItems] = useState<Item[]>([]);
+  const [receiptTax, setReceiptTax] = useState(0.00); // e.g. service tax/GST
+  const [receiptDiscount, setReceiptDiscount] = useState(0.00); // discount voucher
+  const [receiptServiceCharge, setReceiptServiceCharge] = useState(0.00); // service charge / tip
+
+  const handleLoadExampleReceipt = () => {
+    setFriends(["Me", "Sarah", "Devon"]);
+    setReceiptItems([
+      { name: "Crispy Seabass Steak", price: 42.00, assignedTo: ["Me"] },
+      { name: "Wagyu Garlic Fried Rice", price: 58.00, assignedTo: ["Sarah", "Devon"] },
+      { name: "Premium Match Milk Matcha", price: 16.00, assignedTo: ["Sarah"] },
+      { name: "Truffle Parmigiano Fries", price: 24.00, assignedTo: ["Me", "Sarah", "Devon"] },
+    ]);
+    setReceiptTax(14.00);
+    setReceiptDiscount(10.00);
+    setReceiptServiceCharge(6.00);
+    setScantStatus("Interactive example loaded! You can now assign items or copy receipts.");
+    setScantSuccess("success");
+  };
+
+  const handleClearSplitter = () => {
+    setFriends(["Me"]);
+    setNewFriend("");
+    setReceiptItems([]);
+    setReceiptTax(0.00);
+    setReceiptDiscount(0.00);
+    setReceiptServiceCharge(0.00);
+    setSplitterImage(null);
+    setScantStatus("Form reset. Ready for new split!");
+    setScantSuccess("success");
+  };
+
   const [taxSplitMode, setTaxSplitMode] = useState<"proportional" | "equal">("proportional");
   const [serviceChargeSplitMode, setServiceChargeSplitMode] = useState<"proportional" | "equal">("proportional");
   const [copiedText, setCopiedText] = useState(false);
@@ -240,6 +269,14 @@ export default function SmartTools() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
+  // Backup effect to auto-bind the stream when camera components mount on re-render
+  React.useEffect(() => {
+    if (cameraActive && streamRef.current && videoRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      videoRef.current.play().catch(e => console.error("Video play error in backup effect:", e));
+    }
+  }, [cameraActive]);
+
   // Start direct/native device camera capture
   const startCamera = async () => {
     try {
@@ -249,10 +286,21 @@ export default function SmartTools() {
         video: { facingMode: "environment" }
       });
       streamRef.current = stream;
+      
+      // Attempt immediate attach (if already mounted)
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        videoRef.current.play();
+        videoRef.current.play().catch(e => console.error(e));
       }
+      
+      // Small timeout to allow DOM to render and mount video tag before attaching stream
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(e => console.error("Delayed attach video error:", e));
+        }
+      }, 100);
+
       setScantStatus(null);
     } catch (err) {
       console.error("Camera permissions error:", err);
@@ -409,8 +457,8 @@ export default function SmartTools() {
           if (breakdown[person]) {
             breakdown[person].subtotal += splitPrice;
             const shareText = assigneesCount > 1
-              ? `• ${item.name} (RM ${splitPrice.toFixed(2)} - 1/${assigneesCount} share of RM ${item.price.toFixed(2)})`
-              : `• ${item.name} (RM ${splitPrice.toFixed(2)})`;
+              ? `• ${item.name} (${currencySymbol} ${splitPrice.toFixed(2)} - 1/${assigneesCount} share of ${currencySymbol} ${item.price.toFixed(2)})`
+              : `• ${item.name} (${currencySymbol} ${splitPrice.toFixed(2)})`;
             breakdown[person].itemsList.push(shareText);
           }
         });
@@ -458,43 +506,69 @@ export default function SmartTools() {
 
   // Generate clean, formatted shareable clipboard text
   const shareableText = () => {
-    let output = `🧾 *AURA SMART BILL SPLIT SUMMARY*\n`;
-    output += `-------------------------------------\n`;
-    output += `Total Receipt Subtotal: RM ${totalCalculatedSubtotal.toFixed(2)}\n`;
+    const totalGrandOwes = totalCalculatedSubtotal + receiptTax + receiptServiceCharge - receiptDiscount;
+    const premiumBadges = ["🔮", "💎", "⚜️", "🌟", "👑", "💫", "🪙", "🧿", "🍀", "🍷"];
+    
+    let output = `⚜️ *AURA SMART SPLIT* ⚜️\n`;
+    output += `════════════════════════\n`;
+    output += `🧾 *RECEIPT OVERVIEW*\n`;
+    output += `────────────────────────\n`;
+    output += `🌐 *Grand Total:* *${currencySymbol} ${totalGrandOwes.toFixed(2)}*\n`;
+    output += `▫️ Subtotal: ${currencySymbol} ${totalCalculatedSubtotal.toFixed(2)}\n`;
     if (receiptTax > 0) {
-      output += `Taxes & Fees: RM ${receiptTax.toFixed(2)} (${taxSplitMode === "equal" ? "Split Equally" : "Split Proportionally"})\n`;
+      output += `▫️ Taxes & Fees: +${currencySymbol} ${receiptTax.toFixed(2)}\n`;
     }
     if (receiptServiceCharge > 0) {
-      output += `Service Charges: RM ${receiptServiceCharge.toFixed(2)} (${serviceChargeSplitMode === "equal" ? "Split Equally" : "Split Proportionally"})\n`;
+      output += `▫️ Service Charge: +${currencySymbol} ${receiptServiceCharge.toFixed(2)}\n`;
     }
     if (receiptDiscount > 0) {
-      const discountPercent = totalCalculatedSubtotal > 0 ? ((receiptDiscount / totalCalculatedSubtotal) * 100).toFixed(1) : "0.0";
-      output += `Discounts (proportional -${discountPercent}%): -RM ${receiptDiscount.toFixed(2)}\n`;
+      output += `▫️ Discounts Applied: -${currencySymbol} ${receiptDiscount.toFixed(2)}\n`;
     }
-    output += `Grand Total Owes: RM ${(totalCalculatedSubtotal + receiptTax + receiptServiceCharge - receiptDiscount).toFixed(2)}\n\n`;
+    output += `════════════════════════\n`;
+    output += `👥 *INDIVIDUAL SPLITS*\n`;
+    output += `────────────────────────\n`;
 
-    output += `*Individual Breakdown:*\n`;
-    friends.forEach(f => {
+    friends.forEach((f, fidx) => {
       const bObj = breakdown[f];
       if (bObj && bObj.total > 0) {
-        output += `👤 *${f} owes RM ${bObj.total.toFixed(2)}*\n`;
-        output += `   ├ Items:\n      ${bObj.itemsList.join("\n      ")}\n`;
+        const badge = premiumBadges[fidx % premiumBadges.length];
+        output += `${badge} *${f.toUpperCase()}* owes *${currencySymbol} ${bObj.total.toFixed(2)}*\n`;
+        output += `  ───────────\n`;
         
-        const subDetails = [];
-        subDetails.push(`RM ${bObj.subtotal.toFixed(2)} subtotal`);
-        if (bObj.taxShare > 0) {
-          subDetails.push(`+RM ${bObj.taxShare.toFixed(2)} tax (${taxSplitMode === "equal" ? "equal" : "proportional"})`);
+        bObj.itemsList.forEach(itemStr => {
+          const trimmed = itemStr.replace(/^•\s*/, '');
+          const openParenIdx = trimmed.indexOf(' (');
+          if (openParenIdx !== -1) {
+            const name = trimmed.substring(0, openParenIdx);
+            const detailsText = trimmed.substring(openParenIdx + 2, trimmed.length - 1);
+            
+            const containsMetaSeparator = detailsText.includes(' - ');
+            const pricePart = containsMetaSeparator ? detailsText.split(' - ')[0] : detailsText;
+            const metaPart = containsMetaSeparator ? detailsText.split(' - ')[1] : null;
+            
+            if (metaPart) {
+              output += `  ▫️ ${name}: *${pricePart}* _(shared)_\n`;
+            } else {
+              output += `  ▫️ ${name}: *${pricePart}*\n`;
+            }
+          } else {
+            output += `  ▫️ ${trimmed}\n`;
+          }
+        });
+
+        const details = [];
+        if (bObj.taxShare > 0 || bObj.serviceChargeShare > 0 || bObj.discountShare > 0) {
+          details.push(`Sub: ${currencySymbol} ${bObj.subtotal.toFixed(2)}`);
+          if (bObj.taxShare > 0) details.push(`Tax: +${currencySymbol} ${bObj.taxShare.toFixed(2)}`);
+          if (bObj.serviceChargeShare > 0) details.push(`Svc: +${currencySymbol} ${bObj.serviceChargeShare.toFixed(2)}`);
+          if (bObj.discountShare > 0) details.push(`Disc: -${currencySymbol} ${bObj.discountShare.toFixed(2)}`);
+          output += `  _📋 ${details.join('  |  ')}_\n`;
         }
-        if (bObj.serviceChargeShare > 0) {
-          subDetails.push(`+RM ${bObj.serviceChargeShare.toFixed(2)} srv. chg (${serviceChargeSplitMode === "equal" ? "equal" : "proportional"})`);
-        }
-        if (bObj.discountShare > 0) {
-          subDetails.push(`-RM ${bObj.discountShare.toFixed(2)} discount (proportional)`);
-        }
-        output += `   └ Math: ${subDetails.join(" ")}\n\n`;
+        output += `  ───────────\n`;
       }
     });
-    output += `Generated via Aura Personal Financial AI Coach.`;
+
+    output += `_Shared via Aura Smart Coach_`;
     return output;
   };
 
@@ -714,7 +788,7 @@ export default function SmartTools() {
                       >
                         <Camera className="w-3.5 h-3.5 text-emerald-400" /> Use Camera
                       </button>
-                      <label className="py-2.5 px-3 bg-[#0A0B0E] hover:bg-slate-900 text-slate-350 border border-slate-700/80 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1.5 cursor-pointer text-center">
+                      <label className="py-2.5 px-3 bg-[#0A0B0E] hover:bg-slate-900 text-slate-350 border border-slate-700/80 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1.5 cursor-pointer text-center" style={{ cursor: 'pointer' }}>
                         <span>Select Photo</span>
                         <input
                           type="file"
@@ -726,10 +800,25 @@ export default function SmartTools() {
                     </div>
                   )}
 
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/40">
+                    <button
+                      onClick={handleLoadExampleReceipt}
+                      className="py-1.5 px-2 bg-[#0A0B0E] hover:bg-emerald-500/10 text-slate-400 hover:text-emerald-400 border border-slate-800 rounded-lg text-[9px] font-bold flex items-center justify-center gap-1 cursor-pointer transition uppercase tracking-wider"
+                    >
+                      <RefreshCw className="w-2.5 h-2.5 text-emerald-400" /> Load Example
+                    </button>
+                    <button
+                      onClick={handleClearSplitter}
+                      className="py-1.5 px-2 bg-[#0A0B0E] hover:bg-rose-500/10 text-slate-450 hover:text-rose-400 border border-slate-800 rounded-lg text-[9px] font-bold flex items-center justify-center gap-1 cursor-pointer transition uppercase tracking-wider"
+                    >
+                      <Trash2 className="w-2.5 h-2.5 text-rose-400" /> Reset Empty
+                    </button>
+                  </div>
+
                   {scantStatus && (
                     <div className={`text-[11px] font-medium p-2.5 rounded-lg border flex items-start gap-2 ${
                       scantSuccess === "success"
-                        ? "bg-emerald-505/10 border-emerald-500/20 text-emerald-400"
+                        ? "bg-emerald-500/15 border-emerald-500/20 text-emerald-400"
                         : scantSuccess === "error"
                         ? "bg-rose-500/10 border-rose-500/20 text-rose-450 font-bold animate-pulse"
                         : "bg-amber-500/10 border-amber-500/20 text-amber-400 font-semibold"
@@ -805,7 +894,7 @@ export default function SmartTools() {
                         className="flex-1 min-w-[120px] bg-[#0A0B0E] border border-slate-750 text-xs px-2.5 py-1.5 rounded-lg text-white font-medium focus:outline-none focus:border-emerald-500/50"
                       />
                       <div className="relative w-28 shrink-0">
-                        <span className="absolute left-2.5 top-2 text-[10px] font-mono text-slate-500">RM</span>
+                        <span className="absolute left-2.5 top-2 text-[10px] font-mono text-slate-500">{currencySymbol}</span>
                         <input
                           type="number"
                           step="0.01"
@@ -850,11 +939,11 @@ export default function SmartTools() {
                                 <span className="font-semibold text-slate-200">{item.name}</span>
                                 <div className="text-[10px] text-slate-500 mt-0.5">
                                   {item.assignedTo.length > 0 
-                                    ? `Shared by: ${item.assignedTo.join(", ")} (RM ${(item.price / item.assignedTo.length).toFixed(2)} each)` 
+                                    ? `Shared by: ${item.assignedTo.join(", ")} (${currencySymbol} ${(item.price / item.assignedTo.length).toFixed(2)} each)` 
                                     : "❌ Not assigned to anyone yet"}
                                 </div>
                               </td>
-                              <td className="py-3 px-4 font-mono font-semibold text-slate-200">RM {item.price.toFixed(2)}</td>
+                              <td className="py-3 px-4 font-mono font-semibold text-slate-200">{currencySymbol} {item.price.toFixed(2)}</td>
                               <td className="py-3 px-4">
                                 <div className="flex justify-center items-center gap-2">
                                   {friends.map(partner => {
@@ -910,7 +999,7 @@ export default function SmartTools() {
                             <div className="flex justify-between items-start gap-2">
                               <div className="space-y-0.5">
                                 <h4 className="font-bold text-xs text-slate-200">{item.name}</h4>
-                                <span className="font-mono text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">RM {item.price.toFixed(2)}</span>
+                                <span className="font-mono text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">{currencySymbol} {item.price.toFixed(2)}</span>
                               </div>
                               <button
                                 onClick={() => handleRemoveReceiptItem(itemIdx)}
@@ -949,7 +1038,7 @@ export default function SmartTools() {
                               <span>Per Person:</span>
                               <strong className={hasAssignees ? "text-emerald-400 font-mono font-bold" : "text-rose-400"}>
                                 {hasAssignees 
-                                  ? `RM ${(item.price / item.assignedTo.length).toFixed(2)}` 
+                                  ? `${currencySymbol} ${(item.price / item.assignedTo.length).toFixed(2)}` 
                                   : "❌ Unassigned"}
                               </strong>
                             </div>
@@ -962,7 +1051,7 @@ export default function SmartTools() {
                   {/* Manual configuration of tax/discount totals */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border-t border-slate-800/80 bg-slate-900/30">
                     <div className="space-y-1.5">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Receipt Total Tax & Fees (RM)</label>
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Receipt Total Tax & Fees ({currencySymbol})</label>
                       <input
                         type="number"
                         step="0.01"
@@ -997,7 +1086,7 @@ export default function SmartTools() {
                     </div>
                     
                     <div className="space-y-1.5">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Receipt Total Service Charge (RM)</label>
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Receipt Total Service Charge ({currencySymbol})</label>
                       <input
                         type="number"
                         step="0.01"
@@ -1032,7 +1121,7 @@ export default function SmartTools() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Receipt Total Discounts / Vouchers (RM)</label>
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Receipt Total Discounts / Vouchers ({currencySymbol})</label>
                       <input
                         type="number"
                         step="0.01"
@@ -1055,7 +1144,7 @@ export default function SmartTools() {
                 <div className="space-y-1">
                   <p className="text-xs font-bold text-slate-200 uppercase tracking-wider">Dynamic owes sum breakdown</p>
                   <p className="text-[10px] text-slate-500">
-                    Each person pays their designated item subtotal + a {taxSplitMode === "equal" ? "equal (flat split)" : "proportional (%)"} share of the RM {receiptTax} tax + {serviceChargeSplitMode === "equal" ? "equal (flat split)" : "proportional (%)"} share of the RM {receiptServiceCharge} service charge minus a proportional discount of the RM {receiptDiscount} discount.
+                    Each person pays their designated item subtotal + a {taxSplitMode === "equal" ? "equal (flat split)" : "proportional (%)"} share of the {currencySymbol} {receiptTax} tax + {serviceChargeSplitMode === "equal" ? "equal (flat split)" : "proportional (%)"} share of the {currencySymbol} {receiptServiceCharge} service charge minus a proportional discount of the {currencySymbol} {receiptDiscount} discount.
                   </p>
                 </div>
                 
@@ -1069,62 +1158,124 @@ export default function SmartTools() {
               </div>
 
               {/* Grid of Friends debts */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
                 {friends.map(partner => {
                   const bObj = breakdown[partner];
                   const hasOwes = bObj && bObj.total > 0;
                   return (
                     <div
                       key={partner}
-                      className={`border p-4 rounded-xl space-y-2 bg-slate-900/40 relative overflow-hidden ${
-                        hasOwes ? "border-slate-800" : "border-dashed border-slate-800 opacity-60"
+                      className={`relative bg-[#0A0B0E] p-6 rounded-2xl border transition duration-300 flex flex-col justify-between ${
+                        hasOwes 
+                          ? "border-slate-800 shadow-[0_12px_24px_-10px_rgba(0,0,0,0.6)] hover:border-emerald-500/30" 
+                          : "border-slate-850 opacity-40 border-dashed"
                       }`}
                     >
-                      <div className="flex justify-between items-center">
-                        <span className="font-bold text-xs text-white uppercase">{partner}</span>
-                        {hasOwes && (
-                          <span className="font-mono text-[9px] bg-slate-800 px-1.5 py-0.5 rounded text-emerald-400 font-bold">
-                            Active owes
-                          </span>
-                        )}
-                      </div>
-                      <div className="font-mono text-lg font-bold text-emerald-400">
-                        RM {hasOwes ? bObj.total.toFixed(2) : "0.00"}
-                      </div>
-                      
-                      <div className="text-[10px] text-slate-500 space-y-2">
-                        <div className="space-y-1 mt-1 font-sans text-slate-400">
-                          <span className="text-[9px] text-slate-550 uppercase tracking-widest block font-bold">Assigned Items:</span>
+                      {/* Decorative serrated receipt top edge for active ones */}
+                      {hasOwes && (
+                        <div className="absolute top-0 inset-x-0 h-1 bg-[radial-gradient(circle,transparent_40%,#11141B_45%)] bg-[length:8px_8px] bg-repeat-x pointer-events-none" />
+                      )}
+
+                      <div className="space-y-4">
+                        {/* Receipt Header */}
+                        <div className="flex justify-between items-center pb-2 border-b border-slate-800/40">
+                          <div>
+                            <span className="text-[9px] uppercase font-mono tracking-widest text-slate-500 block">Statement For</span>
+                            <span className="font-bold text-sm text-slate-100 uppercase tracking-wide">{partner}</span>
+                          </div>
                           {hasOwes ? (
-                            <div className="max-h-[85px] overflow-y-auto space-y-1 pr-1 scrollbar-thin">
-                              {bObj.itemsList.map((itemStr, sidx) => (
-                                <div key={sidx} className="text-[10px] bg-slate-950/40 p-1.5 rounded border border-slate-900 leading-tight text-slate-350">
-                                  {itemStr}
-                                </div>
-                              ))}
-                            </div>
+                            <span className="text-[9px] font-mono uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-bold">
+                              Owes Share
+                            </span>
                           ) : (
-                            <span className="text-slate-600 italic">None assigned</span>
+                            <span className="text-[9px] font-mono uppercase bg-slate-900 text-slate-600 border border-slate-850 px-2 py-0.5 rounded-full">
+                              Settle
+                            </span>
                           )}
                         </div>
+
+                        {/* Grand Total display */}
+                        <div className="py-2">
+                          <span className="text-[9px] uppercase font-mono tracking-widest text-slate-500 block mb-0.5">Amount Owed</span>
+                          <span className={`text-2xl font-black font-mono tracking-tight block ${hasOwes ? "text-emerald-400" : "text-slate-600"}`}>
+                            {currencySymbol} {hasOwes ? bObj.total.toFixed(2) : "0.00"}
+                          </span>
+                        </div>
+
+                        {/* Perforated Divider */}
+                        <div className="border-t border-dashed border-slate-800 my-2" />
+
+                        {/* Invoice Items Block */}
+                        <div className="space-y-1.5">
+                          <span className="text-[9px] uppercase font-mono tracking-widest text-slate-500 block font-bold mb-1">Itemized Allocations</span>
+                          {hasOwes ? (
+                            <div className="max-h-[140px] overflow-y-auto space-y-1.5 pr-1 scrollbar-thin">
+                              {bObj.itemsList.map((itemStr, sidx) => {
+                                // Dynamic inline parsed item list layout helper
+                                const trimmed = itemStr.replace(/^•\s*/, '');
+                                const openParenIdx = trimmed.indexOf(' (');
+                                if (openParenIdx !== -1) {
+                                  const name = trimmed.substring(0, openParenIdx);
+                                  const details = trimmed.substring(openParenIdx + 2, trimmed.length - 1);
+                                  
+                                  const containsMetaSeparator = details.includes(' - ');
+                                  const pricePart = containsMetaSeparator ? details.split(' - ')[0] : details;
+                                  const metaPart = containsMetaSeparator ? details.split(' - ')[1] : null;
+
+                                  return (
+                                    <div key={sidx} className="flex justify-between items-start gap-2 py-1.5 border-b border-slate-850 last:border-0 font-sans">
+                                      <div className="min-w-0 flex-1">
+                                        <span className="text-[11px] text-slate-300 font-semibold block truncate leading-tight">{name}</span>
+                                        {metaPart && (
+                                          <span className="text-[9px] text-slate-500 block leading-normal truncate">{metaPart}</span>
+                                        )}
+                                      </div>
+                                      <span className="text-[11px] font-mono font-bold text-slate-300 shrink-0 whitespace-nowrap">
+                                        {pricePart}
+                                      </span>
+                                    </div>
+                                  );
+                                }
+                                return (
+                                  <div key={sidx} className="text-[11px] text-slate-300 py-1 border-b border-slate-850 last:border-0 leading-normal font-sans">
+                                    {trimmed}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <span className="text-slate-600 text-[10px] italic block py-2">No personal items allocated to this user.</span>
+                          )}
+                        </div>
+
+                        {/* Perforated Divider */}
+                        {hasOwes && <div className="border-t border-dashed border-slate-800 my-2" />}
+
+                        {/* Adjustments Math table */}
                         {hasOwes && (
-                          <div className="pt-2 border-t border-slate-800/80 text-[10px] space-y-0.5">
-                            <div className="flex justify-between text-slate-400">
-                              <span>Subtotal:</span>
-                              <span className="font-mono text-slate-300">RM {bObj.subtotal.toFixed(2)}</span>
+                          <div className="space-y-1.5 pt-1 text-[10px] font-sans">
+                            <div className="flex justify-between text-slate-500">
+                              <span>Item Subtotal:</span>
+                              <span className="font-mono text-slate-300">{currencySymbol} {bObj.subtotal.toFixed(2)}</span>
                             </div>
-                            <div className="flex justify-between text-slate-400">
-                              <span>Tax ({taxSplitMode === "equal" ? "Equal" : "Proportional"}):</span>
-                              <span className="font-mono text-amber-500/90">+RM {bObj.taxShare.toFixed(2)}</span>
-                            </div>
-                            <div className="flex justify-between text-slate-400">
-                              <span>Srv. Chg ({serviceChargeSplitMode === "equal" ? "Equal" : "Proportional"}):</span>
-                              <span className="font-mono text-amber-500/90">+RM {bObj.serviceChargeShare.toFixed(2)}</span>
-                            </div>
-                            <div className="flex justify-between text-slate-400">
-                              <span>Discount (Proportional):</span>
-                              <span className="font-mono text-rose-400">-RM {bObj.discountShare.toFixed(2)}</span>
-                            </div>
+                            {bObj.taxShare > 0 && (
+                              <div className="flex justify-between text-slate-500">
+                                <span className="truncate">Tax ({taxSplitMode === "equal" ? "Equal" : "Proportional"}):</span>
+                                <span className="font-mono text-amber-500/80">+{currencySymbol} {bObj.taxShare.toFixed(2)}</span>
+                              </div>
+                            )}
+                            {bObj.serviceChargeShare > 0 && (
+                              <div className="flex justify-between text-slate-500">
+                                <span className="truncate">Svc. Charge ({serviceChargeSplitMode === "equal" ? "Equal" : "Proportional"}):</span>
+                                <span className="font-mono text-amber-500/80">+{currencySymbol} {bObj.serviceChargeShare.toFixed(2)}</span>
+                              </div>
+                            )}
+                            {bObj.discountShare > 0 && (
+                              <div className="flex justify-between text-slate-500">
+                                <span className="truncate">Discount (Proportional):</span>
+                                <span className="font-mono text-rose-450">-{currencySymbol} {bObj.discountShare.toFixed(2)}</span>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>

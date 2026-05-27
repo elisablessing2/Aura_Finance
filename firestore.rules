@@ -1,0 +1,118 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global safety net - Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-\\.]+$');
+    }
+
+    // Entity validation blueprints
+    function isValidUser(data, userId) {
+      return data.uid == userId 
+        && data.email is string 
+        && (!('name' in data) || data.name == null || data.name is string)
+        && (!('picture' in data) || data.picture == null || data.picture is string)
+        && (!('incomeSetup' in data) || data.incomeSetup == null || data.incomeSetup is map)
+        && (!('customCategories' in data) || data.customCategories == null || data.customCategories is list)
+        && (!('coachingAdvice' in data) || data.coachingAdvice == null || data.coachingAdvice is string)
+        && (!('currencySymbol' in data) || data.currencySymbol == null || data.currencySymbol is string);
+    }
+
+    // Transactions Entity Validator
+    function isValidTransaction(data, userId) {
+      return data.id is string
+        && data.ownerId == userId
+        && data.type in ['income', 'expense']
+        && data.amount is number
+        && data.category is string
+        && data.category.size() <= 100
+        && (!('description' in data) || data.description == null || (data.description is string && data.description.size() <= 500))
+        && data.date is string
+        && (!('paymentMethod' in data) || data.paymentMethod == null || data.paymentMethod is string);
+    }
+
+    // Commitments Entity Validator
+    function isValidCommitment(data, userId) {
+      return data.id is string
+        && data.ownerId == userId
+        && data.name is string
+        && data.name.size() <= 200
+        && data.amount is number
+        && (!('dueDate' in data) || data.dueDate == null || data.dueDate is string)
+        && data.frequency in ['weekly', 'monthly', 'yearly']
+        && data.category is string
+        && data.category.size() <= 100
+        && (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 1000))
+        && data.isEnabled is bool;
+    }
+
+    // PlanDistributions Entity Validator
+    function isValidPlanDistribution(data, userId) {
+      return data.category is string
+        && data.category.size() <= 100
+        && data.ownerId == userId
+        && data.percentage is number
+        && data.amount is number
+        && (!('description' in data) || data.description == null || data.description is string);
+    }
+
+    // Main Match Blocks
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      
+      allow create: if isOwner(userId) && isValidUser(incoming(), userId);
+      allow update: if isOwner(userId) && isValidUser(incoming(), userId);
+      allow delete: if false;
+
+      // Subcollection: transactions
+      match /transactions/{transactionId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(transactionId) && isValidTransaction(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(transactionId) && isValidTransaction(incoming(), userId)
+          && incoming().ownerId == existing().ownerId; // Prevent changing owners
+        allow delete: if isOwner(userId);
+      }
+
+      // Subcollection: commitments
+      match /commitments/{commitmentId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(commitmentId) && isValidCommitment(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(commitmentId) && isValidCommitment(incoming(), userId)
+          && incoming().ownerId == existing().ownerId; // Prevent changing owners
+        allow delete: if isOwner(userId);
+      }
+
+      // Subcollection: plan_distributions
+      match /plan_distributions/{distributionId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(distributionId) && isValidPlanDistribution(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(distributionId) && isValidPlanDistribution(incoming(), userId)
+          && incoming().ownerId == existing().ownerId; // Prevent changing owners
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}

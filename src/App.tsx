@@ -1,4 +1,26 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { 
+  auth, 
+  db, 
+  OperationType, 
+  handleFirestoreError,
+  sanitizeForFirestore
+} from "./firebase";
+import { 
+  GoogleAuthProvider, 
+  signInWithPopup, 
+  signOut, 
+  onAuthStateChanged,
+  signInAnonymously
+} from "firebase/auth";
+import { 
+  doc, 
+  setDoc, 
+  getDoc, 
+  getDocs, 
+  collection, 
+  deleteDoc 
+} from "firebase/firestore";
 import { motion, AnimatePresence } from "motion/react";
 import { 
   LayoutDashboard, 
@@ -137,6 +159,10 @@ export default function App() {
     return saved ? JSON.parse(saved) : null;
   });
 
+  const [isFirebaseLoaded, setIsFirebaseLoaded] = useState(false);
+  const [firebaseSyncing, setFirebaseSyncing] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
   // State variables synchronized dynamically to the logged in user
   const [incomeSetup, setIncomeSetup] = useState<IncomeSetup>(INITIAL_INCOME);
   const [commitments, setCommitments] = useState<Commitment[]>(INITIAL_COMMITMENTS);
@@ -144,6 +170,7 @@ export default function App() {
   const [customCategories, setCustomCategories] = useState<string[]>(["Savings & Emergency Fund", "Food", "Lifestyle / Fun", "Transportation", "Gym / Membership", "Bills"]);
   const [recommendations, setRecommendations] = useState<BudgetRecommendation[]>(DEFAULT_RECOMMENDATIONS);
   const [coachingAdvice, setCoachingAdvice] = useState<string>(DEFAULT_COACHING_ADVICE);
+  const [currencySymbol, setCurrencySymbol] = useState<string>("RM");
   
   // Custom states for Manual Plan Distribution Customizer
   const [lockedCategories, setLockedCategories] = useState<Record<string, boolean>>({});
@@ -342,6 +369,7 @@ export default function App() {
   const [scannerScanStatus, setScannerScanStatus] = useState<string | null>(null);
   const scannerVideoRef = React.useRef<HTMLVideoElement | null>(null);
   const scannerCanvasRef = React.useRef<HTMLCanvasElement | null>(null);
+  const scannerSpeechRef = React.useRef<any>(null);
 
   // Log History Page State: Search & Filters
   const [searchTerm, setSearchTerm] = useState("");
@@ -377,121 +405,465 @@ export default function App() {
     }
   };
 
-  // Google GSI script button renderer
-  useEffect(() => {
-    if (!user && typeof window !== "undefined" && (window as any).google) {
-      try {
-        (window as any).google.accounts.id.initialize({
-          client_id: "753821034371-d85hnjer7vwbh5yt4eg2vl22.apps.googleusercontent.com",
-          callback: (response: any) => {
-            const decoded = parseJwt(response.credential);
-            if (decoded) {
-              const matchingUser = {
-                id: decoded.sub || decoded.email,
-                name: decoded.name || "Authenticated User",
-                email: decoded.email || "elisablessing2@gmail.com",
-                picture: decoded.picture
-              };
-              setUser(matchingUser);
-              localStorage.setItem("aura_authenticated_user", JSON.stringify(matchingUser));
-            }
-          },
-        });
-        (window as any).google.accounts.id.renderButton(
-          document.getElementById("google-signin-btn"),
-          { theme: "dark", size: "large", width: "100%" }
+  // Firebase Google Popup Sign-in Handler
+  const handleFirebaseGoogleLogin = async () => {
+    setAuthError(null);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    try {
+      await signInWithPopup(auth, provider);
+    } catch (err: any) {
+      console.error("Firebase Sign-In popup failed or got blocked: ", err);
+      setAuthError(err?.message || "Google Sign-In failed. Please try again.");
+    }
+  };
+
+  // Firebase Anonymous Sign-in Handler (for seamless secure preview testing)
+  const handleFirebaseAnonymousLogin = async () => {
+    setAuthError(null);
+    try {
+      await signInAnonymously(auth);
+    } catch (err: any) {
+      console.error("Firebase Anonymous login failed: ", err);
+      if (err?.code === "auth/admin-restricted-operation") {
+        setAuthError(
+          "Anonymous sign-in provider is disabled in your Firebase Console. " +
+          "To enable: go to Firebase Console -> Authentication -> Sign-in Method -> " +
+          "Enable 'Anonymous'. Alternatively, please use 'Connect Google Account' above!"
         );
-      } catch (err) {
-        console.warn("GSI initialization skipped or frame restricted:", err);
+      } else {
+        setAuthError(err?.message || "Anonymous Authentication failed. Please try again.");
       }
     }
-  }, [user, currentTab]);
+  };
 
-  // Load and Isolate User Partitions from prefixes dynamic reload
+  const prevLogsRef = useRef<FinanceLog[]>(INITIAL_LOGS);
+  const prevCommitmentsRef = useRef<Commitment[]>(INITIAL_COMMITMENTS);
+  const prevRecsRef = useRef<BudgetRecommendation[]>(DEFAULT_RECOMMENDATIONS);
+
+  // listen to Auth state changes and sync
   useEffect(() => {
-    const userId = user?.id || "guest";
-    
-    const savedIncome = localStorage.getItem(`aura_user_${userId}_income_setup`);
-    setIncomeSetup(savedIncome ? JSON.parse(savedIncome) : INITIAL_INCOME);
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser) {
+        setFirebaseSyncing(true);
+        setIsFirebaseLoaded(false);
+        try {
+          const userId = firebaseUser.uid;
+          const userDocRef = doc(db, "users", userId);
+          // Step 1: getDoc on users/{userId}
+          console.log("[Aura Init] Step 1: getDoc userDocRef");
+          let userDoc;
+          try {
+            userDoc = await getDoc(userDocRef);
+            console.log("[Aura Init] Step 1 Success: userDoc exists =", userDoc.exists());
+          } catch (e: any) {
+            console.error("[Aura Init] Step 1 Failed:", e);
+            handleFirestoreError(e, OperationType.GET, `users/${userId}`);
+          }
 
-    const savedCommitments = localStorage.getItem(`aura_user_${userId}_commitments`);
-    setCommitments(savedCommitments ? JSON.parse(savedCommitments) : INITIAL_COMMITMENTS);
+          let fetchedIncome = INITIAL_INCOME;
+          let fetchedCommitments = INITIAL_COMMITMENTS;
+          let fetchedLogs = INITIAL_LOGS;
+          let fetchedCategories = ["Savings & Emergency Fund", "Food", "Lifestyle / Fun", "Transportation", "Gym / Membership", "Bills"];
+          let fetchedRecs = DEFAULT_RECOMMENDATIONS;
+          let fetchedAdvice = DEFAULT_COACHING_ADVICE;
+          let fetchedCurrencySymbol = "RM";
+          let fetchedHistory = [
+            { id: "1", sender: "assistant" as const, text: `Hello! I am Jordan, your personal financial coach. I have evaluated your profile. Ask me how to optimize your lifestyle spend or reduce monthly overhead!`, timestamp: new Date().toLocaleTimeString() }
+          ];
 
-    const savedLogs = localStorage.getItem(`aura_user_${userId}_logs`);
-    setLogs(savedLogs ? JSON.parse(savedLogs) : INITIAL_LOGS);
+          if (userDoc.exists()) {
+            const userData = userDoc.data();
+            if (userData.incomeSetup) fetchedIncome = userData.incomeSetup;
+            if (userData.customCategories) fetchedCategories = userData.customCategories;
+            if (userData.coachingAdvice) fetchedAdvice = userData.coachingAdvice;
+            if (userData.chatHistory) fetchedHistory = userData.chatHistory;
+            if (userData.currencySymbol) fetchedCurrencySymbol = userData.currencySymbol;
 
-    const savedCategories = localStorage.getItem(`aura_user_${userId}_custom_categories`);
-    let initialCategories = savedCategories ? JSON.parse(savedCategories) : ["Savings & Emergency Fund", "Food", "Lifestyle / Fun", "Transportation", "Gym / Membership", "Bills"];
-    if (Array.isArray(initialCategories)) {
-      initialCategories = Array.from(new Set(initialCategories.map((c: string) => c.trim())));
-    }
-    setCustomCategories(initialCategories);
+            // Step 2a: Fetch transactions
+            console.log("[Aura Init] Step 2a: Fetch transactions");
+            try {
+              const txSnapshot = await getDocs(collection(db, "users", userId, "transactions"));
+              if (!txSnapshot.empty) {
+                const items: FinanceLog[] = [];
+                txSnapshot.forEach(docSnap => {
+                  const docData = docSnap.data();
+                  items.push({
+                    id: String(docData.id || docSnap.id),
+                    type: docData.type === 'income' || docData.type === 'expense' ? docData.type : 'expense',
+                    amount: Number(docData.amount) || 0,
+                    category: String(docData.category || "Uncategorized"),
+                    description: docData.description ? String(docData.description) : "",
+                    date: String(docData.date || ""),
+                    paymentMethod: docData.paymentMethod ? String(docData.paymentMethod) : "Cash"
+                  });
+                });
+                fetchedLogs = items;
+              }
+              console.log("[Aura Init] Step 2a Success:Fetched logs count =", fetchedLogs.length);
+            } catch (e: any) {
+              console.error("[Aura Init] Step 2a Failed:", e);
+              handleFirestoreError(e, OperationType.GET, `users/${userId}/transactions`);
+            }
 
-    const savedRecs = localStorage.getItem(`aura_user_${userId}_recommendations`);
-    let initialRecs = savedRecs ? JSON.parse(savedRecs) : DEFAULT_RECOMMENDATIONS;
-    if (Array.isArray(initialRecs)) {
-      const seen = new Set<string>();
-      initialRecs = initialRecs.filter((item: any) => {
-        if (!item || !item.category) return false;
-        const norm = item.category.toLowerCase().trim();
-        if (seen.has(norm)) return false;
-        seen.add(norm);
-        return true;
-      });
-    }
-    setRecommendations(initialRecs);
+            // Step 2b: Fetch commitments
+            console.log("[Aura Init] Step 2b: Fetch commitments");
+            try {
+              const commSnapshot = await getDocs(collection(db, "users", userId, "commitments"));
+              if (!commSnapshot.empty) {
+                const items: Commitment[] = [];
+                commSnapshot.forEach(docSnap => {
+                  const docData = docSnap.data();
+                  items.push({
+                    id: String(docData.id || docSnap.id),
+                    name: String(docData.name || ""),
+                    amount: Number(docData.amount) || 0,
+                    dueDate: docData.dueDate ? String(docData.dueDate) : undefined,
+                    frequency: docData.frequency === 'weekly' || docData.frequency === 'yearly' || docData.frequency === 'monthly' ? docData.frequency : 'monthly',
+                    category: String(docData.category || "Bills"),
+                    notes: docData.notes ? String(docData.notes) : undefined,
+                    isEnabled: docData.isEnabled !== false
+                  });
+                });
+                fetchedCommitments = items;
+              }
+              console.log("[Aura Init] Step 2b Success:Fetched commitments count =", fetchedCommitments.length);
+            } catch (e: any) {
+              console.error("[Aura Init] Step 2b Failed:", e);
+              handleFirestoreError(e, OperationType.GET, `users/${userId}/commitments`);
+            }
 
-    const savedAdvice = localStorage.getItem(`aura_user_${userId}_coaching_advice`);
-    setCoachingAdvice(savedAdvice ? savedAdvice : DEFAULT_COACHING_ADVICE);
+            // Step 2c: Fetch plan_distributions
+            console.log("[Aura Init] Step 2c: Fetch plan_distributions");
+            try {
+              const recSnapshot = await getDocs(collection(db, "users", userId, "plan_distributions"));
+              if (!recSnapshot.empty) {
+                const items: BudgetRecommendation[] = [];
+                recSnapshot.forEach(docSnap => {
+                  const docData = docSnap.data();
+                  items.push({
+                    category: String(docData.category || ""),
+                    percentage: Number(docData.percentage) || 0,
+                    amount: Number(docData.amount) || 0,
+                    description: docData.description ? String(docData.description) : ""
+                  });
+                });
+                fetchedRecs = items;
+              }
+              console.log("[Aura Init] Step 2c Success:Fetched recs count =", fetchedRecs.length);
+            } catch (e: any) {
+              console.error("[Aura Init] Step 2c Failed:", e);
+              handleFirestoreError(e, OperationType.GET, `users/${userId}/plan_distributions`);
+            }
+          } else {
+            // New Firebase user creation
+            console.log("[Aura Init] Step 3: Creating user doc");
+            const newUserDoc = {
+              uid: userId,
+              email: firebaseUser.email || `anonymous_${userId}@aura-finance.com`,
+              name: firebaseUser.displayName || "Anonymous Aura User",
+              picture: firebaseUser.photoURL || "",
+              incomeSetup: fetchedIncome,
+              customCategories: fetchedCategories,
+              coachingAdvice: fetchedAdvice,
+              chatHistory: fetchedHistory,
+              currencySymbol: fetchedCurrencySymbol,
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString()
+            };
+            try {
+              await setDoc(userDocRef, sanitizeForFirestore(newUserDoc));
+              console.log("[Aura Init] Step 3 Success:Created user doc");
+            } catch (e: any) {
+              console.error("[Aura Init] Step 3 Failed:", e);
+              handleFirestoreError(e, OperationType.WRITE, `users/${userId}`);
+            }
 
-    const savedHistory = localStorage.getItem(`aura_user_${userId}_chat_history`);
-    setChatHistory(savedHistory ? JSON.parse(savedHistory) : [
-      { id: "1", sender: "assistant", text: `Hello! I am Jordan, your personal financial coach. I have evaluated your profile. Ask me how to optimize your lifestyle spend or reduce monthly overhead!`, timestamp: new Date().toLocaleTimeString() }
-    ]);
-  }, [user]);
+            // Populate trans
+            console.log("[Aura Init] Step 3a: Populating initial transactions");
+            try {
+              for (const item of fetchedLogs) {
+                await setDoc(doc(db, "users", userId, "transactions", item.id), sanitizeForFirestore({
+                  ...item,
+                  ownerId: userId,
+                  createdAt: new Date().toISOString()
+                }));
+              }
+              console.log("[Aura Init] Step 3a Success:Populated transactions");
+            } catch (e: any) {
+              console.error("[Aura Init] Step 3a Failed:", e);
+              handleFirestoreError(e, OperationType.WRITE, `users/${userId}/transactions`);
+            }
 
-  // Sync state partitions to user specific prefix keys
+            // Populate commitments
+            console.log("[Aura Init] Step 3b: Populating initial commitments");
+            try {
+              for (const item of fetchedCommitments) {
+                await setDoc(doc(db, "users", userId, "commitments", item.id), sanitizeForFirestore({
+                  ...item,
+                  ownerId: userId,
+                  createdAt: new Date().toISOString()
+                }));
+              }
+              console.log("[Aura Init] Step 3b Success:Populated commitments");
+            } catch (e: any) {
+              console.error("[Aura Init] Step 3b Failed:", e);
+              handleFirestoreError(e, OperationType.WRITE, `users/${userId}/commitments`);
+            }
+
+            // Populate plan_distributions
+            console.log("[Aura Init] Step 3c: Populating initial plan_distributions");
+            try {
+              for (const item of fetchedRecs) {
+                const docId = item.category.replace(/[^a-zA-Z0-9_\-]+/g, '_');
+                await setDoc(doc(db, "users", userId, "plan_distributions", docId), sanitizeForFirestore({
+                  category: item.category,
+                  ownerId: userId,
+                  percentage: item.percentage,
+                  amount: item.amount,
+                  description: item.description || "",
+                  createdAt: new Date().toISOString()
+                }));
+              }
+              console.log("[Aura Init] Step 3c Success:Populated recommendations");
+            } catch (e: any) {
+              console.error("[Aura Init] Step 3c Failed:", e);
+              handleFirestoreError(e, OperationType.WRITE, `users/${userId}/plan_distributions`);
+            }
+          }
+
+          // Populate local React state
+          setIncomeSetup(fetchedIncome);
+          setCommitments(fetchedCommitments);
+          setLogs(fetchedLogs);
+          setCustomCategories(fetchedCategories);
+          setRecommendations(fetchedRecs);
+          setCoachingAdvice(fetchedAdvice);
+          setChatHistory(fetchedHistory);
+          setCurrencySymbol(fetchedCurrencySymbol);
+
+          const localSession = {
+            id: userId,
+            name: firebaseUser.displayName || "Anonymous Aura User",
+            email: firebaseUser.email || `anonymous_${userId}@aura-finance.com`,
+            picture: firebaseUser.photoURL || ""
+          };
+          setUser(localSession);
+          localStorage.setItem("aura_authenticated_user", JSON.stringify(localSession));
+
+          // Set differential tracking states
+          prevLogsRef.current = fetchedLogs;
+          prevCommitmentsRef.current = fetchedCommitments;
+          prevRecsRef.current = fetchedRecs;
+
+        } catch (error) {
+          console.error("Firebase initial loading sequence failed: ", error);
+        } finally {
+          setIsFirebaseLoaded(true);
+          setFirebaseSyncing(false);
+        }
+      } else {
+        // Logged out / guest fallback
+        const guestId = "guest";
+        const savedIncome = localStorage.getItem(`aura_user_${guestId}_income_setup`);
+        setIncomeSetup(savedIncome ? JSON.parse(savedIncome) : INITIAL_INCOME);
+
+        const savedCurrency = localStorage.getItem(`aura_user_${guestId}_currency_symbol`);
+        setCurrencySymbol(savedCurrency ? savedCurrency : "RM");
+
+        const savedCommitments = localStorage.getItem(`aura_user_${guestId}_commitments`);
+        setCommitments(savedCommitments ? JSON.parse(savedCommitments) : INITIAL_COMMITMENTS);
+
+        const savedLogs = localStorage.getItem(`aura_user_${guestId}_logs`);
+        setLogs(savedLogs ? JSON.parse(savedLogs) : INITIAL_LOGS);
+
+        const savedCategories = localStorage.getItem(`aura_user_${guestId}_custom_categories`);
+        let initialCategories = savedCategories ? JSON.parse(savedCategories) : ["Savings & Emergency Fund", "Food", "Lifestyle / Fun", "Transportation", "Gym / Membership", "Bills"];
+        if (Array.isArray(initialCategories)) {
+          initialCategories = Array.from(new Set(initialCategories.map((c: string) => c.trim())));
+        }
+        setCustomCategories(initialCategories);
+
+        const savedRecs = localStorage.getItem(`aura_user_${guestId}_recommendations`);
+        let initialRecs = savedRecs ? JSON.parse(savedRecs) : DEFAULT_RECOMMENDATIONS;
+        if (Array.isArray(initialRecs)) {
+          const seen = new Set<string>();
+          initialRecs = initialRecs.filter((item: any) => {
+            if (!item || !item.category) return false;
+            const norm = item.category.toLowerCase().trim();
+            if (seen.has(norm)) return false;
+            seen.add(norm);
+            return true;
+          });
+        }
+        setRecommendations(initialRecs);
+
+        const savedAdvice = localStorage.getItem(`aura_user_${guestId}_coaching_advice`);
+        setCoachingAdvice(savedAdvice ? savedAdvice : DEFAULT_COACHING_ADVICE);
+
+        const savedHistory = localStorage.getItem(`aura_user_${guestId}_chat_history`);
+        setChatHistory(savedHistory ? JSON.parse(savedHistory) : [
+          { id: "1", sender: "assistant", text: `Hello! I am Jordan, your personal financial coach. I have evaluated your profile. Ask me how to optimize your lifestyle spend or reduce monthly overhead!`, timestamp: new Date().toLocaleTimeString() }
+        ]);
+
+        setUser(null);
+        localStorage.removeItem("aura_authenticated_user");
+        setIsFirebaseLoaded(true);
+        setFirebaseSyncing(false);
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  // Sync preference state partitions to user specific local storage backup & Firestore
   useEffect(() => {
     if (user) {
       localStorage.setItem(`aura_user_${user.id}_income_setup`, JSON.stringify(incomeSetup));
-    }
-  }, [incomeSetup, user]);
+      localStorage.setItem(`aura_user_${user.id}_custom_categories`, JSON.stringify(customCategories));
+      localStorage.setItem(`aura_user_${user.id}_coaching_advice`, coachingAdvice);
+      localStorage.setItem(`aura_user_${user.id}_chat_history`, JSON.stringify(chatHistory));
+      localStorage.setItem(`aura_user_${user.id}_currency_symbol`, currencySymbol);
 
-  useEffect(() => {
-    if (user) {
-      localStorage.setItem(`aura_user_${user.id}_commitments`, JSON.stringify(commitments));
+      if (isFirebaseLoaded) {
+        setDoc(doc(db, "users", user.id), sanitizeForFirestore({
+          uid: user.id,
+          email: user.email,
+          name: user.name,
+          picture: user.picture || "",
+          incomeSetup,
+          customCategories,
+          coachingAdvice,
+          chatHistory,
+          currencySymbol,
+          updatedAt: new Date().toISOString()
+        }), { merge: true })
+        .catch(err => handleFirestoreError(err, OperationType.WRITE, `users/${user.id}`));
+      }
+    } else {
+      localStorage.setItem("aura_user_guest_income_setup", JSON.stringify(incomeSetup));
+      localStorage.setItem("aura_user_guest_custom_categories", JSON.stringify(customCategories));
+      localStorage.setItem("aura_user_guest_coaching_advice", coachingAdvice);
+      localStorage.setItem("aura_user_guest_chat_history", JSON.stringify(chatHistory));
+      localStorage.setItem("aura_user_guest_currency_symbol", currencySymbol);
     }
-  }, [commitments, user]);
+  }, [incomeSetup, customCategories, coachingAdvice, chatHistory, currencySymbol, user, isFirebaseLoaded]);
 
+  // Sync transactions differential
   useEffect(() => {
     if (user) {
       localStorage.setItem(`aura_user_${user.id}_logs`, JSON.stringify(logs));
-    }
-  }, [logs, user]);
 
+      if (isFirebaseLoaded) {
+        const prevLogs = prevLogsRef.current;
+        
+        // Find added or updated logs
+        for (const log of logs) {
+          const prev = prevLogs.find(l => l.id === log.id);
+          if (!prev || JSON.stringify(prev) !== JSON.stringify(log)) {
+            const logRef = doc(db, "users", user.id, "transactions", log.id);
+            setDoc(logRef, sanitizeForFirestore({
+              ...log,
+              ownerId: user.id,
+              createdAt: prev?.date || new Date().toISOString(),
+              updatedAt: new Date().toISOString()
+            })).catch(err => handleFirestoreError(err, OperationType.WRITE, `users/${user.id}/transactions/${log.id}`));
+          }
+        }
+        
+        // Find deleted logs
+        for (const prev of prevLogs) {
+          if (!logs.some(l => l.id === prev.id)) {
+            const logRef = doc(db, "users", user.id, "transactions", prev.id);
+            deleteDoc(logRef).catch(err => handleFirestoreError(err, OperationType.DELETE, `users/${user.id}/transactions/${prev.id}`));
+          }
+        }
+        
+        prevLogsRef.current = logs;
+      }
+    } else {
+      localStorage.setItem("aura_user_guest_logs", JSON.stringify(logs));
+    }
+  }, [logs, user, isFirebaseLoaded]);
+
+  // Sync commitments differential
   useEffect(() => {
     if (user) {
-      localStorage.setItem(`aura_user_${user.id}_custom_categories`, JSON.stringify(customCategories));
-    }
-  }, [customCategories, user]);
+      localStorage.setItem(`aura_user_${user.id}_commitments`, JSON.stringify(commitments));
 
+      if (isFirebaseLoaded) {
+        const prevComms = prevCommitmentsRef.current;
+        
+        // Find added or modified
+        for (const comm of commitments) {
+          const prev = prevComms.find(c => c.id === comm.id);
+          if (!prev || JSON.stringify(prev) !== JSON.stringify(comm)) {
+            const commRef = doc(db, "users", user.id, "commitments", comm.id);
+            setDoc(commRef, sanitizeForFirestore({
+              ...comm,
+              ownerId: user.id,
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString()
+            })).catch(err => handleFirestoreError(err, OperationType.WRITE, `users/${user.id}/commitments/${comm.id}`));
+          }
+        }
+        
+        // Find deleted
+        for (const prev of prevComms) {
+          if (!commitments.some(c => c.id === prev.id)) {
+            const commRef = doc(db, "users", user.id, "commitments", prev.id);
+            deleteDoc(commRef).catch(err => handleFirestoreError(err, OperationType.DELETE, `users/${user.id}/commitments/${prev.id}`));
+          }
+        }
+        
+        prevCommitmentsRef.current = commitments;
+      }
+    } else {
+      localStorage.setItem("aura_user_guest_commitments", JSON.stringify(commitments));
+    }
+  }, [commitments, user, isFirebaseLoaded]);
+
+  // Sync plan distributions differential
   useEffect(() => {
     if (user) {
       localStorage.setItem(`aura_user_${user.id}_recommendations`, JSON.stringify(recommendations));
-    }
-  }, [recommendations, user]);
 
-  useEffect(() => {
-    if (user) {
-      localStorage.setItem(`aura_user_${user.id}_coaching_advice`, coachingAdvice);
+      if (isFirebaseLoaded) {
+        const prevRecs = prevRecsRef.current;
+        
+        // Find added or modified
+        for (const rec of recommendations) {
+          const prev = prevRecs.find(r => r.category === rec.category);
+          if (!prev || JSON.stringify(prev) !== JSON.stringify(rec)) {
+            const docId = rec.category.replace(/[^a-zA-Z0-9_\-]+/g, '_');
+            const recRef = doc(db, "users", user.id, "plan_distributions", docId);
+            setDoc(recRef, sanitizeForFirestore({
+              category: rec.category,
+              ownerId: user.id,
+              percentage: rec.percentage,
+              amount: rec.amount,
+              description: rec.description || "",
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString()
+            })).catch(err => handleFirestoreError(err, OperationType.WRITE, `users/${user.id}/plan_distributions/${docId}`));
+          }
+        }
+        
+        // Find deleted
+        for (const prev of prevRecs) {
+          if (!recommendations.some(r => r.category === prev.category)) {
+            const docId = prev.category.replace(/[^a-zA-Z0-9_\-]+/g, '_');
+            const recRef = doc(db, "users", user.id, "plan_distributions", docId);
+            deleteDoc(recRef).catch(err => handleFirestoreError(err, OperationType.DELETE, `users/${user.id}/plan_distributions/${docId}`));
+          }
+        }
+        
+        prevRecsRef.current = recommendations;
+      }
+    } else {
+      localStorage.setItem("aura_user_guest_recommendations", JSON.stringify(recommendations));
     }
-  }, [coachingAdvice, user]);
-
-  useEffect(() => {
-    if (user) {
-      localStorage.setItem(`aura_user_${user.id}_chat_history`, JSON.stringify(chatHistory));
-    }
-  }, [chatHistory, user]);
+  }, [recommendations, user, isFirebaseLoaded]);
 
   const handleAddCustomCategory = (cat: string) => {
     const trimmedCat = cat.trim();
@@ -790,6 +1162,70 @@ export default function App() {
     }
   };
 
+  // Toggle Speech STT for the AI budget scanner (transcribes dynamically and auto-parses when complete)
+  const toggleScannerVoiceRecording = () => {
+    const SpeechComp = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechComp) {
+      setParseError("Speech recognition isn't supported in this browser environment. Try using Chrome or Safari, or key in your transactions manually.");
+      return;
+    }
+
+    if (isRecording) {
+      if (scannerSpeechRef.current) {
+        scannerSpeechRef.current.stop();
+      }
+      setIsRecording(false);
+    } else {
+      try {
+        const req = new SpeechComp();
+        req.continuous = false;
+        req.interimResults = true;
+        req.lang = "en-US";
+
+        let completedText = "";
+
+        req.onstart = () => {
+          setIsRecording(true);
+          setParseError(null);
+        };
+
+        req.onresult = (e: any) => {
+          const trans = e.results[0][0].transcript;
+          if (trans) {
+            completedText = trans;
+            setQuickLogText(trans);
+          }
+        };
+
+        req.onerror = (err: any) => {
+          console.error("Scanner Speech recognition error:", err);
+          setIsRecording(false);
+        };
+
+        req.onend = () => {
+          setIsRecording(false);
+          if (completedText.trim()) {
+            handleQuickLogAIParse({ text: completedText });
+          }
+        };
+
+        req.start();
+        scannerSpeechRef.current = req;
+      } catch (err) {
+        console.error("STT recorder setup error:", err);
+        setIsRecording(false);
+      }
+    }
+  };
+
+  // Continuous backup effect ensuring stream binding whenever camera element mounts on DOM
+  useEffect(() => {
+    if (scannerCameraActive && scannerStream && scannerVideoRef.current) {
+      scannerVideoRef.current.srcObject = scannerStream;
+      scannerVideoRef.current.play().catch(err => console.warn("Video play from backup effect failed:", err));
+    }
+  }, [scannerCameraActive, scannerStream]);
+
   // Start Quick Scan camera directly from browser
   const startScannerCamera = async () => {
     try {
@@ -799,10 +1235,21 @@ export default function App() {
         video: { facingMode: "environment" }
       });
       setScannerStream(stream);
+
+      // 1. Direct Bind Attempt (if already mounted)
       if (scannerVideoRef.current) {
         scannerVideoRef.current.srcObject = stream;
-        scannerVideoRef.current.play();
+        scannerVideoRef.current.play().catch(err => console.warn(err));
       }
+
+      // 2. Delayed DOM Mount Bind Attempt (React transition time allowance)
+      setTimeout(() => {
+        if (scannerVideoRef.current) {
+          scannerVideoRef.current.srcObject = stream;
+          scannerVideoRef.current.play().catch(err => console.warn("Delayed camera playback failed:", err));
+        }
+      }, 100);
+
       setScannerScanStatus(null);
     } catch (err: any) {
       console.error("Camera permissions error:", err);
@@ -921,6 +1368,25 @@ export default function App() {
   const totalIncomeLogsSum = filteredLogs.filter(l => l.type === 'income').reduce((acc, l) => acc + l.amount, 0);
   const totalExpenseLogsSum = filteredLogs.filter(l => l.type === 'expense').reduce((acc, l) => acc + l.amount, 0);
 
+  if (!isFirebaseLoaded) {
+    return (
+      <div className="bg-[#0A0B0E] text-slate-200 min-h-screen flex flex-col items-center justify-center p-4 relative overflow-hidden font-sans pb-16">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[320px] h-[320px] bg-emerald-500/5 rounded-full blur-[120px] pointer-events-none"></div>
+        <div className="text-center relative z-10 space-y-4">
+          <div className="flex justify-center">
+            <div className="w-12 h-12 bg-[#11141B] border border-slate-800 rounded-2xl flex items-center justify-center shadow-2xl relative">
+              <RefreshCw className="w-5 h-5 text-emerald-400 animate-spin" />
+            </div>
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-sm font-bold text-white tracking-tight">Aura Secure Synchronizer</h2>
+            <p className="text-[9px] text-emerald-400/80 font-mono tracking-widest uppercase">Connecting to row-level isolated firestore...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (!user) {
     return (
       <div className="bg-[#0A0B0E] text-slate-200 min-h-screen flex items-center justify-center p-4 relative overflow-hidden font-sans">
@@ -943,30 +1409,41 @@ export default function App() {
             </p>
           </div>
 
-          <div className="pt-2 space-y-3">
-            {/* Native GSI Button space */}
-            <div id="google-signin-btn" className="w-full min-h-[40px] flex justify-center rounded-xl overflow-hidden shadow"></div>
+          {authError && (
+            <div className="bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs text-left p-3.5 rounded-xl space-y-1">
+              <span className="font-bold text-rose-400 text-[10px] tracking-wide uppercase font-mono">
+                System configuration notice
+              </span>
+              <p className="leading-relaxed font-sans">{authError}</p>
+            </div>
+          )}
 
-            <div className="text-slate-500 text-[10px] p-1 font-mono uppercase tracking-wider">or instant local bypass</div>
+          <div className="pt-2 space-y-4">
+            {/* Native Google Pop-Up Sign-In trigger */}
+            <button
+              onClick={handleFirebaseGoogleLogin}
+              className="w-full py-3 px-4 bg-white hover:bg-neutral-100 active:scale-98 transition text-neutral-800 font-bold text-sm rounded-xl flex items-center justify-center gap-3 shadow-md border border-neutral-300 cursor-pointer"
+            >
+              <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24" fill="none">
+                <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22c-.23-.62-.35-1.28-.35-1.62z" fill="#FBBC05"/>
+                <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+              </svg>
+              <span>Connect Google Account</span>
+            </button>
+
+            <div className="text-slate-500 text-[10px] p-1 font-mono uppercase tracking-wider">or high-speed sandbox mode</div>
 
             <button
-              onClick={() => {
-                const dummy = {
-                  id: "google_103359935692120",
-                  name: "Elsa Blessing",
-                  email: "elisablessing2@gmail.com",
-                  picture: ""
-                };
-                setUser(dummy);
-                localStorage.setItem("aura_authenticated_user", JSON.stringify(dummy));
-              }}
-              className="w-full py-3 px-4 bg-emerald-500 hover:bg-emerald-600 active:scale-98 transition text-slate-950 font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-md cursor-pointer"
+              onClick={handleFirebaseAnonymousLogin}
+              className="w-full py-3 px-4 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 active:scale-98 transition text-slate-950 font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-lg cursor-pointer"
             >
               <Cpu className="w-4 h-4 text-slate-950" />
-              <span>Sign In as elisablessing2@gmail.com</span>
+              <span>Launch Secure Firebase Anonymous Session</span>
             </button>
             <p className="text-[9px] text-slate-500 font-mono">
-              Enforces strict data isolation specifically bound to elisablessing2@gmail.com
+              Enforces real, secure cloud database isolation matching your auth state key.
             </p>
           </div>
 
@@ -1191,7 +1668,7 @@ export default function App() {
                 
                 <form onSubmit={handleAddManualLog} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs font-semibold text-slate-300">
                   <div className="space-y-1">
-                    <label>Amount (RM) *</label>
+                    <label>Amount ({currencySymbol}) *</label>
                     <input 
                       type="number" 
                       step="any"
@@ -1284,6 +1761,7 @@ export default function App() {
                 coachingAdvice={coachingAdvice}
                 customCategories={customCategories}
                 onAddCustomCategory={handleAddCustomCategory}
+                currencySymbol={currencySymbol}
               />
 
               {/* Recent Transaction Mini Table in Dashboard */}
@@ -1316,7 +1794,7 @@ export default function App() {
                           <span className="sm:hidden text-[10px] text-slate-500 uppercase font-bold tracking-wider">Amount:</span>
                           <div className="text-right flex flex-row sm:flex-col items-center sm:items-end gap-2 sm:gap-0">
                             <span className={`font-bold block ${log.type === 'income' ? 'text-emerald-400' : 'text-rose-400'}`}>
-                              {log.type === 'income' ? '+' : '-'} RM {log.amount.toFixed(2)}
+                              {log.type === 'income' ? '+' : '-'} {currencySymbol} {log.amount.toFixed(2)}
                             </span>
                             <span className="text-[9px] text-slate-500 block">({log.paymentMethod || 'Cash'})</span>
                           </div>
@@ -1337,6 +1815,7 @@ export default function App() {
                 onEditCommitment={(editedC) => setCommitments(commitments.map(c => c.id === editedC.id ? editedC : c))}
                 onDeleteCommitment={(id) => setCommitments(commitments.filter(c => c.id !== id))}
                 onToggleCommitment={(id) => setCommitments(commitments.map(c => c.id === id ? { ...c, isEnabled: !c.isEnabled } : c))}
+                currencySymbol={currencySymbol}
               />
             </motion.div>
           )}
@@ -1353,14 +1832,14 @@ export default function App() {
                 <div className="p-4 bg-[#161B22] border border-slate-800 rounded-2xl shadow-xl flex items-center justify-between">
                   <div>
                     <span className="text-[10px] uppercase font-mono text-slate-500">Filtered Revenue Logs</span>
-                    <p className="text-xl font-bold text-emerald-400 font-mono mt-1">RM {totalIncomeLogsSum.toFixed(2)}</p>
+                    <p className="text-xl font-bold text-emerald-400 font-mono mt-1">{currencySymbol} {totalIncomeLogsSum.toFixed(2)}</p>
                   </div>
                   <div className="p-2 bg-emerald-500/10 text-emerald-400 rounded-lg"><TrendingUp className="w-5 h-5" /></div>
                 </div>
                 <div className="p-4 bg-[#161B22] border border-slate-800 rounded-2xl shadow-xl flex items-center justify-between">
                   <div>
                     <span className="text-[10px] uppercase font-mono text-slate-500">Filtered Spending Logs</span>
-                    <p className="text-xl font-bold text-rose-400 font-mono mt-1">RM {totalExpenseLogsSum.toFixed(2)}</p>
+                    <p className="text-xl font-bold text-rose-400 font-mono mt-1">{currencySymbol} {totalExpenseLogsSum.toFixed(2)}</p>
                   </div>
                   <div className="p-2 bg-rose-500/10 text-rose-400 rounded-lg"><TrendingDown className="w-5 h-5" /></div>
                 </div>
@@ -1479,7 +1958,7 @@ export default function App() {
                           <div className="sm:text-right flex flex-row sm:flex-col items-center sm:items-end gap-1.5 sm:gap-0 font-mono">
                             <span className="sm:hidden text-[10px] text-slate-500 uppercase font-bold tracking-wider">Amount:</span>
                             <span className={`font-mono text-sm font-bold ${log.type === 'income' ? 'text-emerald-400' : 'text-rose-400'}`}>
-                              {log.type === 'income' ? '+' : '-'} RM {log.amount.toFixed(2)}
+                              {log.type === 'income' ? '+' : '-'} {currencySymbol} {log.amount.toFixed(2)}
                             </span>
                           </div>
                           <div className="flex items-center gap-1.5">
@@ -1527,7 +2006,7 @@ export default function App() {
                         <h3 className="text-xs font-bold text-white uppercase tracking-wider block">Jordan (Finance AI Coach)</h3>
                         <div className="flex items-center gap-1.5 text-[10px] text-emerald-400 font-medium">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 block animate-ping"></span>
-                          <span>Ready to assist on RM{incomeSetup.totalMonthlyIncome - commitments.reduce((sum, c) => sum + (c.isEnabled ? c.amount : 0), 0)} disposable income limits</span>
+                          <span>Ready to assist on {currencySymbol}{incomeSetup.totalMonthlyIncome - commitments.reduce((sum, c) => sum + (c.isEnabled ? c.amount : 0), 0)} disposable income limits</span>
                         </div>
                       </div>
                     </div>
@@ -1736,7 +2215,7 @@ export default function App() {
 
               {/* SMART UTILITIES & SPLIT BILLS SECTION BELOW COACH CARD */}
               <div className="mt-8">
-                <SmartTools customCategories={customCategories} onAddLogs={(newLogs) => setLogs([...logs, ...newLogs])} />
+                <SmartTools customCategories={customCategories} onAddLogs={(newLogs) => setLogs([...logs, ...newLogs])} currencySymbol={currencySymbol} />
               </div>
 
             </motion.div>
@@ -1784,15 +2263,7 @@ export default function App() {
 
                     {/* Speech Microphone Button */}
                     <button
-                      onClick={() => {
-                        setIsRecording(!isRecording);
-                        if (!isRecording) {
-                          setTimeout(() => {
-                            setIsRecording(false);
-                            handleQuickLogAIParse({ text: "Spent RM30.00 on fuel. Grab transportation." });
-                          }, 3500);
-                        }
-                      }}
+                      onClick={toggleScannerVoiceRecording}
                       className={`p-4 text-center rounded-xl border transition flex flex-col items-center justify-center gap-2 cursor-pointer ${
                         isRecording 
                           ? "bg-rose-500/10 border-rose-500 text-rose-400 animate-pulse" 
@@ -1801,7 +2272,7 @@ export default function App() {
                     >
                       <Mic className="w-6 h-6" />
                       <div className="text-xs font-bold uppercase tracking-wider">Dictate Speech</div>
-                      <div className="text-[10px] text-slate-500">{isRecording ? "Listening..." : "Simulate Mic text"}</div>
+                      <div className="text-[10px] text-slate-500">{isRecording ? "Listening (Tap to Stop)..." : "Use Microphone Voice"}</div>
                     </button>
 
                     {/* File Upload Selector */}
@@ -1970,7 +2441,7 @@ export default function App() {
                               <div className="grid grid-cols-2 gap-2">
                                 {/* Editable Amount value */}
                                 <div>
-                                  <label className="text-[9px] uppercase text-slate-500 block">Amount (RM)</label>
+                                  <label className="text-[9px] uppercase text-slate-500 block">Amount ({currencySymbol})</label>
                                   <input 
                                     type="number"
                                     step="any"
@@ -2067,10 +2538,13 @@ export default function App() {
 
                 <div className="pt-4">
                   <button
-                    onClick={() => {
-                      setUser(null);
-                      localStorage.removeItem("aura_authenticated_user");
-                      setCurrentTab("dashboard");
+                    onClick={async () => {
+                      try {
+                        await signOut(auth);
+                        setCurrentTab("dashboard");
+                      } catch (err) {
+                        console.error("Firebase Sign-out failed: ", err);
+                      }
                     }}
                     className="w-full bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold text-xs py-3 rounded-xl border border-rose-500/20 transition cursor-pointer"
                   >
@@ -2096,16 +2570,47 @@ export default function App() {
                     <SlidersHorizontal className="w-4 h-4 text-emerald-400" /> App Configurations & Preferences
                   </h4>
                   
-                  <div className="space-y-4 text-xs text-slate-400">
-                    <div className="space-y-1">
-                      <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Baseline Currency Symbol</label>
-                      <select className="w-full bg-[#0A0B0E] border border-slate-700 text-slate-300 px-3 py-2 rounded-xl focus:outline-none">
-                        <option value="RM">Malaysian Ringgit (RM)</option>
-                        <option value="USD">US Dollar ($)</option>
-                        <option value="SGD">Singapore Dollar (S$)</option>
-                        <option value="EUR">Euro (€)</option>
-                      </select>
-                    </div>
+                    <div className="space-y-4 text-xs text-slate-400">
+                      <div className="space-y-3">
+                        <div className="space-y-1">
+                          <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Baseline Currency Symbol</label>
+                          <select 
+                            value={["RM", "$", "Rp", "S$", "€", "£", "₹"].includes(currencySymbol) ? currencySymbol : "custom"}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              if (val !== "custom") {
+                                setCurrencySymbol(val);
+                              } else {
+                                setCurrencySymbol("¤");
+                              }
+                            }}
+                            className="w-full bg-[#0A0B0E] border border-slate-700 text-slate-300 px-3 py-2.5 rounded-xl focus:outline-none focus:border-emerald-500/50"
+                          >
+                            <option value="RM">Malaysian Ringgit (RM)</option>
+                            <option value="Rp">Indonesian Rupiah (Rp)</option>
+                            <option value="$">US Dollar ($)</option>
+                            <option value="S$">Singapore Dollar (S$)</option>
+                            <option value="€">Euro (€)</option>
+                            <option value="£">British Pound (£)</option>
+                            <option value="₹">Indian Rupee (₹)</option>
+                            <option value="custom">Custom Symbol...</option>
+                          </select>
+                        </div>
+
+                        {!["RM", "$", "Rp", "S$", "€", "£", "₹"].includes(currencySymbol) && (
+                          <div className="space-y-1.5 p-3.5 bg-slate-900/40 rounded-xl border border-slate-800/80">
+                            <label className="text-[9px] text-emerald-400 font-bold uppercase tracking-widest block">Type Custom Currency Symbol</label>
+                            <input 
+                              type="text"
+                              value={currencySymbol === "¤" ? "" : currencySymbol}
+                              onChange={(e) => setCurrencySymbol(e.target.value)}
+                              placeholder="e.g. IDR, 元, PHP, kr"
+                              className="w-full bg-[#0A0B0E] border border-slate-700 text-slate-300 px-3 py-2 rounded-xl focus:outline-none focus:border-emerald-500/50 text-xs font-mono"
+                            />
+                            <p className="text-[9px] text-slate-500 mt-1">This custom symbol will replace RM on your primary dashboards, widgets, table cells, and calculators.</p>
+                          </div>
+                        )}
+                      </div>
 
                     <div className="space-y-1">
                       <label className="text-[10px] text-slate-400 font-bold uppercase tracking-widest font-mono">Auto Log Sandbox Sync</label>
@@ -2197,7 +2702,7 @@ export default function App() {
                     <h4 className="text-xs font-bold text-slate-200 uppercase tracking-widest flex items-center gap-1.5">
                       <SlidersHorizontal className="w-4 h-4 text-emerald-400" /> Manual Plan Distribution Customizer
                     </h4>
-                    <span className="text-[10px] text-slate-500 mt-0.5 block">Configure allocation shares of your RM {incomeSetup.totalMonthlyIncome.toLocaleString()} monthly income</span>
+                    <span className="text-[10px] text-slate-500 mt-0.5 block">Configure allocation shares of your {currencySymbol} {incomeSetup.totalMonthlyIncome.toLocaleString()} monthly income</span>
                   </div>
                   
                   {/* Global Auto-Balance Toggle */}
@@ -2278,7 +2783,7 @@ export default function App() {
 
                       <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1.5">
                         <div className="text-[10px] text-slate-400 font-mono">
-                          Fixed Amount: <strong className="text-amber-500/95">RM {totalFixedObligations.toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong>
+                          Fixed Amount: <strong className="text-amber-500/95">{currencySymbol} {totalFixedObligations.toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong>
                         </div>
                         <button
                           onClick={() => setCurrentTab('commitments')}
@@ -2416,7 +2921,7 @@ export default function App() {
                           {/* Custom touch-friendly Button Increments (+/-) - Replaces finicky sliders on mobile */}
                           <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1.5">
                             <div className="text-[10px] text-slate-500 font-mono">
-                              Amount: <strong className={isLocked ? "text-slate-600" : "text-emerald-400"}>RM {rec.amount.toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong>
+                              Amount: <strong className={isLocked ? "text-slate-600" : "text-emerald-400"}>{currencySymbol} {rec.amount.toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong>
                             </div>
                             
                             {/* Decrement and Increment buttons */}
@@ -2601,7 +3106,7 @@ export default function App() {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Amount (RM)</label>
+                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Amount ({currencySymbol})</label>
                       <input
                         type="number"
                         value={editingLog.amount}
