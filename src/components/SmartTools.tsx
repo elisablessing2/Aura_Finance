@@ -13,7 +13,8 @@ import {
   UserCheck,
   CheckCircle,
   AlertTriangle,
-  XCircle
+  XCircle,
+  ExternalLink
 } from "lucide-react";
 
 // Exchange rates relative to USD
@@ -42,6 +43,7 @@ interface SmartToolsProps {
 export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
   // Navigation inside the tools container
   const [activeSubTab, setActiveSubTab] = useState<'calc' | 'currency' | 'splitter'>('calc');
+  const [showSplitterDisclaimer, setShowSplitterDisclaimer] = useState(true);
 
   // --- Calculator State ---
   const [calcInput, setCalcInput] = useState("");
@@ -356,9 +358,13 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
     setScantStatus("Gemini is reading receipt text structure...");
     setScantSuccess("warning");
     try {
+      const customKey = localStorage.getItem("aura_custom_gemini_api_key") || "";
       const response = await fetch("/api/ai/split-bill", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          ...(customKey ? { "x-user-api-key": customKey } : {})
+        },
         body: JSON.stringify({
           image: {
             base64: base64String,
@@ -433,6 +439,20 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
             }
           : item
       )
+    );
+  };
+
+  // Helper to assign or clear all friends immediately (high-impact convenient UX)
+  const splitWithAll = (itemIdx: number) => {
+    setReceiptItems(prevItems =>
+      prevItems.map((item, idx) => {
+        if (idx !== itemIdx) return item;
+        const allAssigned = friends.every(f => item.assignedTo.includes(f));
+        return {
+          ...item,
+          assignedTo: allAssigned ? [] : [...friends]
+        };
+      })
     );
   };
 
@@ -579,19 +599,19 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
   };
 
   return (
-    <div className="bg-[#161B22] border border-slate-800 rounded-2xl shadow-xl overflow-hidden mt-6">
+    <div className="bg-white dark:bg-[#161B22] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden mt-6">
       {/* Header Utilities Selector */}
-      <div className="bg-[#11141B] px-5 py-4 border-b border-slate-800 flex flex-wrap justify-between items-center gap-3">
+      <div className="bg-white dark:bg-[#11141B] px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-3">
         <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-emerald-400 animate-pulse" />
-          <h3 className="text-xs font-bold text-white uppercase tracking-wider">Aura Intelligent Smart Utilities</h3>
+          <Sparkles className="w-4 h-4 text-emerald-650 dark:text-emerald-400 animate-pulse" />
+          <h3 className="text-xs font-bold text-slate-950 dark:text-white uppercase tracking-wider">Aura Intelligent Smart Utilities</h3>
         </div>
 
         {/* Action segment sub tabs */}
-        <div className="flex gap-1.5 p-1 bg-[#0A0B0E] rounded-xl border border-slate-850">
+        <div className="flex gap-1.5 p-1 bg-slate-50 dark:bg-[#0A0B0E] rounded-xl border border-slate-200 dark:border-slate-850 font-medium">
           <button
             onClick={() => setActiveSubTab('calc')}
-            className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${activeSubTab === 'calc' ? 'bg-emerald-500 text-black shadow-md' : 'text-slate-400 hover:text-slate-200'}`}
+            className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${activeSubTab === 'calc' ? 'bg-emerald-500 text-black shadow-md' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}`}
           >
             <div className="flex items-center gap-1">
               <Calculator className="w-3.5 h-3.5" />
@@ -600,7 +620,7 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
           </button>
           <button
             onClick={() => setActiveSubTab('currency')}
-            className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${activeSubTab === 'currency' ? 'bg-emerald-500 text-black shadow-md' : 'text-slate-400 hover:text-slate-200'}`}
+            className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${activeSubTab === 'currency' ? 'bg-emerald-500 text-black shadow-md' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'}`}
           >
             <div className="flex items-center gap-1">
               <Coins className="w-3.5 h-3.5" />
@@ -609,7 +629,7 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
           </button>
           <button
             onClick={() => setActiveSubTab('splitter')}
-            className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${activeSubTab === 'splitter' ? 'bg-emerald-500 text-black shadow-md' : 'text-slate-400 hover:text-slate-200'}`}
+            className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${activeSubTab === 'splitter' ? 'bg-emerald-500 text-black shadow-md' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}`}
           >
             <div className="flex items-center gap-1">
               <Users className="w-3.5 h-3.5" />
@@ -626,10 +646,10 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
         {activeSubTab === 'calc' && (
           <div className="max-w-xs mx-auto space-y-4">
             {/* Screen */}
-            <div className="bg-[#0A0B0E] p-4 rounded-xl border border-slate-800 flex flex-col justify-end text-right min-h-[72px] shadow-inner font-mono">
-              <span className="text-xs text-slate-500 truncate">{calcInput || "0"}</span>
+            <div className="bg-slate-100 dark:bg-[#0A0B0E] p-4 rounded-xl border border-slate-300 dark:border-slate-800 flex flex-col justify-end text-right min-h-[72px] shadow-inner font-mono">
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-300 truncate">{calcInput || "0"}</span>
               {calcResult !== null && (
-                <span className="text-lg font-bold text-emerald-400 mt-1">{calcResult}</span>
+                <span className="text-xl font-black text-emerald-700 dark:text-emerald-400 mt-1">{calcResult}</span>
               )}
             </div>
 
@@ -645,11 +665,11 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                 <button
                   key={btn}
                   onClick={() => handleCalcBtn(btn)}
-                  className={`py-3 rounded-lg text-xs font-mono font-bold transition cursor-pointer ${
-                    btn === "C" ? "bg-rose-500/15 text-rose-400 border border-rose-500/30 hover:bg-rose-500/25" :
-                    btn === "=" ? "bg-emerald-500 text-black hover:bg-emerald-600 font-extrabold shadow-[0_0_12px_rgba(16,185,129,0.2)]" :
-                    ["+", "-", "*", "/", "(", ")", "%"].includes(btn) ? "bg-[#11141B] text-emerald-400 hover:bg-slate-850 border border-slate-800/80" :
-                    "bg-[#0A0B0E] text-slate-300 hover:bg-slate-900 border border-slate-850"
+                  className={`py-3 rounded-lg transition cursor-pointer select-none font-sans text-sm ${
+                    btn === "C" ? "bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-250 dark:border-rose-500/30 hover:bg-rose-100 dark:hover:bg-rose-500/25 font-bold" :
+                    btn === "=" ? "bg-emerald-500 text-black hover:bg-emerald-600 font-extrabold shadow-[0_0_12px_rgba(16,185,129,0.3)] text-base" :
+                    ["+", "-", "*", "/", "(", ")", "%"].includes(btn) ? "bg-slate-200 dark:bg-[#11141B] text-emerald-750 dark:text-emerald-400 hover:bg-slate-300 dark:hover:bg-slate-800 border border-slate-350 dark:border-slate-800 font-bold text-base" :
+                    "bg-white dark:bg-slate-900 text-black dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 border-2 border-slate-350 dark:border-slate-700 shadow-md font-black text-base transform hover:scale-[1.02] active:scale-95"
                   }`}
                 >
                   {btn}
@@ -666,15 +686,15 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
               
               {/* Value Input */}
               <div className="sm:col-span-5 space-y-1">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Base Amount</label>
+                <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Base Amount</label>
                 <div className="relative">
                   <input
                     type="number"
                     value={currencyAmount}
                     onChange={e => setCurrencyAmount(e.target.value)}
-                    className="w-full bg-[#0A0B0E] border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-100 font-mono focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                    className="w-full bg-white dark:bg-[#0A0B0E] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-850 dark:text-slate-100 font-mono focus:ring-1 focus:ring-emerald-500 focus:outline-none"
                   />
-                  <span className="absolute right-3 top-2.5 text-[10px] text-slate-500 uppercase font-bold">{fromCurrency}</span>
+                  <span className="absolute right-3 top-2.5 text-[10px] text-slate-400 dark:text-slate-500 uppercase font-bold">{fromCurrency}</span>
                 </div>
               </div>
 
@@ -682,7 +702,7 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
               <div className="sm:col-span-2 flex justify-center pt-4">
                 <button
                   onClick={handleSwapCurrencies}
-                  className="p-2.5 rounded-full bg-slate-900 border border-slate-850 hover:border-emerald-500/30 text-emerald-400 transition transform hover:rotate-180 duration-300 cursor-pointer"
+                  className="p-2.5 rounded-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-850 hover:border-emerald-500/30 text-emerald-600 dark:text-emerald-400 transition transform hover:rotate-180 duration-300 cursor-pointer"
                   title="Swap Currencies"
                 >
                   <RefreshCw className="h-4 w-4" />
@@ -693,11 +713,11 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
               <div className="sm:col-span-5 space-y-4">
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">From</label>
+                    <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">From</label>
                     <select
                       value={fromCurrency}
                       onChange={e => setFromCurrency(e.target.value)}
-                      className="w-full bg-[#0A0B0E] border border-slate-700 rounded-xl px-2 py-2.5 text-xs text-slate-300 focus:outline-none"
+                      className="w-full bg-white dark:bg-[#0A0B0E] border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-2.5 text-xs text-slate-800 dark:text-slate-300 focus:outline-none cursor-pointer"
                     >
                       {Object.keys(rates).map(cur => (
                         <option key={cur} value={cur}>{cur}</option>
@@ -705,11 +725,11 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                     </select>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">To</label>
+                    <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">To</label>
                     <select
                       value={toCurrency}
                       onChange={e => setToCurrency(e.target.value)}
-                      className="w-full bg-[#0A0B0E] border border-slate-700 rounded-xl px-2 py-2.5 text-xs text-slate-300 focus:outline-none"
+                      className="w-full bg-white dark:bg-[#0A0B0E] border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-2.5 text-xs text-slate-800 dark:text-slate-300 focus:outline-none cursor-pointer"
                     >
                       {Object.keys(rates).map(cur => (
                         <option key={cur} value={cur}>{cur}</option>
@@ -722,27 +742,40 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
             </div>
 
             {/* Results output panel */}
-            <div className="bg-[#0A0B0E] p-4 rounded-xl border border-slate-800 text-center font-mono space-y-3">
+            <div className="bg-slate-50 dark:bg-[#0A0B0E] p-4 rounded-xl border border-slate-200 dark:border-slate-800 text-center font-mono space-y-3">
               <div>
                 <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Live Mid-Market Exchange rate Conversion</span>
-                <div className="text-xl font-bold text-emerald-400 mt-1">
+                <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
                   {parseFloat(currencyAmount).toLocaleString()} {fromCurrency} = {getConvertedAmount()} {toCurrency}
                 </div>
-                <span className="text-[9px] text-slate-600 block mt-1">
+                <span className="text-[9px] text-slate-505 dark:text-slate-600 block mt-1">
                   1 {fromCurrency} ≈ {((rates[toCurrency] || 1) / (rates[fromCurrency] || 1)).toFixed(4)} {toCurrency}
                 </span>
               </div>
-              <div className="pt-2 border-t border-slate-800/60 flex flex-wrap gap-2 justify-between items-center text-[10px] text-slate-500">
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-800/60 flex flex-wrap gap-2 justify-between items-center text-[10px] text-slate-500">
                 <span className="truncate">Rates update: {ratesUpdatedTime}</span>
                 <button 
                   onClick={fetchRates}
                   disabled={isUpdatingRates}
-                  className="px-2.5 py-1 bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-emerald-500/30 text-emerald-400 hover:text-emerald-300 font-extrabold rounded-lg transition disabled:opacity-50 cursor-pointer flex items-center gap-1 shrink-0"
+                  className="px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-extrabold rounded-lg transition disabled:opacity-50 cursor-pointer flex items-center gap-1 shrink-0"
                 >
                   <RefreshCw className={`w-3 h-3 ${isUpdatingRates ? 'animate-spin' : ''}`} />
                   {isUpdatingRates ? "Updating..." : "Refresh rates"}
                 </button>
               </div>
+            </div>
+
+            <div className="pt-1.5 flex justify-center">
+              <a 
+                href={`https://www.xe.com/currencyconverter/convert/?Amount=${parseFloat(currencyAmount) || 100}&From=${fromCurrency}&To=${toCurrency}`}
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="w-full inline-flex items-center justify-center gap-1.5 text-[10px] text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-3 py-2.5 rounded-xl hover:bg-emerald-500/15 transition font-semibold"
+                referrerPolicy="no-referrer"
+              >
+                <ExternalLink className="w-3 h-3" />
+                Cross-Compare on XE.com External Converter
+              </a>
             </div>
           </div>
         )}
@@ -750,14 +783,37 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
         {/* Sub-tab: Advanced AI Bill Splitter */}
         {activeSubTab === 'splitter' && (
           <div className="space-y-6">
+            {/* Disclaimer block - Goal 5 Requirement */}
+            {showSplitterDisclaimer && (
+              <div className="bg-amber-500/5 border border-amber-500/20 p-3.5 rounded-xl text-amber-400 text-xs flex items-start gap-2.5 justify-between">
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className="w-4.5 h-4.5 shrink-0 text-amber-500 mt-0.5" />
+                  <div>
+                    <p className="font-bold uppercase tracking-wider text-[9px] text-amber-400">Ephemeral Session Advisory</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5 leading-normal">
+                      Receipt items, assigned friends, and split allocations inside this helper tool are stored in session-only memory. These values are not persisted to your permanent database cloud registry. Please draft logs or copy split receipt logs before closing the session.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowSplitterDisclaimer(false)}
+                  className="text-slate-500 hover:text-slate-350 font-bold text-xs shrink-0 cursor-pointer self-start p-0.5"
+                  title="Dismiss advice"
+                >
+                  ×
+                </button>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
               
               {/* Matrix Control Left Col: Receipts capturing inputs and Friends Managers */}
               <div className="xl:col-span-4 space-y-4">
                 
                 {/* 1. Receipts scanning triggers */}
-                <div className="border border-slate-800 rounded-xl p-4 bg-slate-900/30 space-y-3">
-                  <label className="text-xs font-bold text-slate-300 block uppercase tracking-widest">Step 1: Receipt Photo Scan</label>
+                <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 bg-white dark:bg-slate-900/30 space-y-3">
+                  <label className="text-xs font-bold text-slate-800 dark:text-slate-300 block uppercase tracking-widest">Step 1: Receipt Photo Scan</label>
                   
                   {cameraActive ? (
                     <div className="space-y-2">
@@ -768,13 +824,13 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                       <div className="flex gap-2">
                         <button
                           onClick={capturePhoto}
-                          className="flex-1 bg-emerald-500 hover:bg-emerald-600 text-black font-bold text-[10px] py-1.5 rounded-lg text-center"
+                          className="flex-1 bg-emerald-500 hover:bg-emerald-600 text-black font-bold text-[10px] py-1.5 rounded-lg text-center cursor-pointer"
                         >
                           Snap Frame
                         </button>
                         <button
                           onClick={stopCamera}
-                          className="px-2.5 bg-rose-500/10 text-rose-400 text-[10px] border border-rose-500/20 rounded-lg hover:bg-rose-500/20"
+                          className="px-2.5 bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[10px] border border-rose-500/20 rounded-lg hover:bg-rose-500/20 cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -784,11 +840,11 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         onClick={startCamera}
-                        className="py-2.5 px-3 bg-[#0A0B0E] hover:bg-slate-900 text-slate-350 border border-slate-700/80 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="py-2.5 px-3 bg-slate-50 dark:bg-[#0A0B0E] hover:bg-slate-100 dark:hover:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/80 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                       >
-                        <Camera className="w-3.5 h-3.5 text-emerald-400" /> Use Camera
+                        <Camera className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Use Camera
                       </button>
-                      <label className="py-2.5 px-3 bg-[#0A0B0E] hover:bg-slate-900 text-slate-350 border border-slate-700/80 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1.5 cursor-pointer text-center" style={{ cursor: 'pointer' }}>
+                      <label className="py-2.5 px-3 bg-slate-50 dark:bg-[#0A0B0E] hover:bg-slate-100 dark:hover:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700/80 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1.5 cursor-pointer text-center" style={{ cursor: 'pointer' }}>
                         <span>Select Photo</span>
                         <input
                           type="file"
@@ -800,18 +856,18 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/40">
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200 dark:border-slate-800/40">
                     <button
                       onClick={handleLoadExampleReceipt}
-                      className="py-1.5 px-2 bg-[#0A0B0E] hover:bg-emerald-500/10 text-slate-400 hover:text-emerald-400 border border-slate-800 rounded-lg text-[9px] font-bold flex items-center justify-center gap-1 cursor-pointer transition uppercase tracking-wider"
+                      className="py-1.5 px-2 bg-slate-50 dark:bg-[#0A0B0E] hover:bg-slate-100 dark:hover:bg-emerald-500/10 text-slate-700 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 border border-slate-200 dark:border-slate-800 rounded-lg text-[9px] font-bold flex items-center justify-center gap-1 cursor-pointer transition uppercase tracking-wider"
                     >
-                      <RefreshCw className="w-2.5 h-2.5 text-emerald-400" /> Load Example
+                      <RefreshCw className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400" /> Load Example
                     </button>
                     <button
                       onClick={handleClearSplitter}
-                      className="py-1.5 px-2 bg-[#0A0B0E] hover:bg-rose-500/10 text-slate-450 hover:text-rose-400 border border-slate-800 rounded-lg text-[9px] font-bold flex items-center justify-center gap-1 cursor-pointer transition uppercase tracking-wider"
+                      className="py-1.5 px-2 bg-slate-55/10 dark:bg-[#0A0B0E] hover:bg-rose-500/10 text-rose-600 dark:text-slate-450 hover:text-rose-500 dark:hover:text-rose-450 border border-slate-200 dark:border-slate-800 rounded-lg text-[9px] font-bold flex items-center justify-center gap-1 cursor-pointer transition uppercase tracking-wider"
                     >
-                      <Trash2 className="w-2.5 h-2.5 text-rose-400" /> Reset Empty
+                      <Trash2 className="w-2.5 h-2.5 text-rose-650 dark:text-rose-400" /> Reset Empty
                     </button>
                   </div>
 
@@ -836,8 +892,8 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                 </div>
 
                 {/* 2. Friends roster session list */}
-                <div className="border border-slate-800 rounded-xl p-4 bg-slate-900/30 space-y-3">
-                  <span className="text-xs font-bold text-slate-300 block uppercase tracking-widest">Step 2: Friend List Manager</span>
+                <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 bg-white dark:bg-slate-900/30 space-y-3">
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-300 block uppercase tracking-widest">Step 2: Friend List Manager</span>
                   
                   <form onSubmit={handleAddFriend} className="flex gap-1.5">
                     <input
@@ -845,11 +901,11 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                       value={newFriend}
                       onChange={e => setNewFriend(e.target.value)}
                       placeholder="e.g. Samuel"
-                      className="flex-1 bg-[#0A0B0E] border border-slate-750 text-xs px-2.5 py-1.5 rounded-lg text-white focus:outline-none"
+                      className="flex-1 bg-white dark:bg-[#0A0B0E] border border-slate-200 dark:border-slate-750 text-xs px-2.5 py-1.5 rounded-lg text-slate-850 dark:text-white focus:outline-none focus:border-emerald-500/50"
                     />
                     <button
                       type="submit"
-                      className="bg-emerald-500 hover:bg-emerald-600 text-black font-bold px-2 rounded-lg text-xs"
+                      className="bg-emerald-500 hover:bg-emerald-600 text-black font-bold px-2 rounded-lg text-xs cursor-pointer"
                     >
                       <Plus className="h-4 w-4" />
                     </button>
@@ -859,13 +915,13 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                     {friends.map(f => (
                       <div
                         key={f}
-                        className="flex items-center gap-1 text-[10px] font-bold py-1 px-2.5 bg-[#0A0B0E] border border-slate-800 text-slate-300 rounded-full"
+                        className="flex items-center gap-1 text-[10px] font-bold py-1 px-2.5 bg-slate-50 dark:bg-[#0A0B0E] border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 rounded-full"
                       >
                         <span>{f}</span>
                         {f !== "Me" && (
                           <button
                             onClick={() => handleRemoveFriend(f)}
-                            className="text-rose-400 hover:text-rose-600"
+                            className="text-rose-500 dark:text-rose-400 hover:text-rose-700 font-bold ml-1 cursor-pointer"
                           >
                             ×
                           </button>
@@ -879,29 +935,35 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
 
               {/* Dynamic Items-Friends Checklist Matrix Center */}
               <div className="xl:col-span-8 space-y-4">
-                <div className="border border-slate-800 rounded-xl p-4 bg-slate-900/10 space-y-3 overflow-x-auto">
-                  <span className="text-xs font-bold text-slate-300 block uppercase tracking-widest px-4 pt-3">Step 3: Receipt Item Assignment Matrix</span>
+                <div className="relative overflow-hidden border border-slate-200 dark:border-slate-800 rounded-xl p-4 bg-white/70 dark:bg-slate-900/15 space-y-3 overflow-x-auto shadow-xl">
+                  {/* Glowing background circles for visual depth */}
+                  <div className="absolute -right-16 -bottom-16 w-48 h-48 rounded-full bg-emerald-400/25 dark:bg-emerald-500/15 blur-2xl pointer-events-none z-0" />
+                  <div className="absolute -left-16 -top-16 w-48 h-48 rounded-full bg-indigo-400/20 dark:bg-indigo-500/12 blur-2xl pointer-events-none z-0" />
+                  <div className="absolute top-[30%] left-[40%] w-32 h-32 rounded-full bg-purple-400/15 dark:bg-purple-500/8 blur-xl pointer-events-none z-0" />
+
+                  <div className="relative z-10 flex flex-col space-y-3">
+                    <span className="text-xs font-bold text-slate-850 dark:text-slate-200 block uppercase tracking-widest px-4 pt-3">Step 3: Receipt Item Assignment Matrix</span>
                   
                   {/* Manually Add Item to Splitter */}
-                  <div className="px-4 py-3 bg-slate-950/40 rounded-xl border border-slate-850 m-4 space-y-2">
-                    <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest block">Add custom receipt item</span>
+                  <div className="px-4 py-3 bg-slate-50 dark:bg-slate-950/40 rounded-xl border border-slate-200 dark:border-slate-850 m-4 space-y-2">
+                    <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest block">Add custom receipt item</span>
                     <form onSubmit={handleAddReceiptItem} className="flex gap-2 items-center flex-wrap sm:flex-nowrap">
                       <input
                         type="text"
                         value={newItemName}
                         onChange={e => setNewItemName(e.target.value)}
                         placeholder="e.g. Garlic Naan"
-                        className="flex-1 min-w-[120px] bg-[#0A0B0E] border border-slate-750 text-xs px-2.5 py-1.5 rounded-lg text-white font-medium focus:outline-none focus:border-emerald-500/50"
+                        className="flex-1 min-w-[120px] bg-white dark:bg-[#0A0B0E] border border-slate-200 dark:border-slate-750 text-xs px-2.5 py-1.5 rounded-lg text-slate-850 dark:text-white font-medium focus:outline-none focus:border-emerald-500/50"
                       />
                       <div className="relative w-28 shrink-0">
-                        <span className="absolute left-2.5 top-2 text-[10px] font-mono text-slate-500">{currencySymbol}</span>
+                        <span className="absolute left-2.5 top-2.5 text-[10px] font-mono text-slate-500">{currencySymbol}</span>
                         <input
                           type="number"
                           step="0.01"
                           value={newItemPrice}
                           onChange={e => setNewItemPrice(e.target.value)}
                           placeholder="0.00"
-                          className="w-full bg-[#0A0B0E] border border-slate-750 text-xs pl-8 pr-2.5 py-1.5 rounded-lg text-white font-mono focus:outline-none focus:border-emerald-500/50"
+                          className="w-full bg-white dark:bg-[#0A0B0E] border border-slate-200 dark:border-slate-750 text-xs pl-8 pr-2.5 py-1.5 rounded-lg text-slate-850 dark:text-white font-mono focus:outline-none focus:border-emerald-500/50"
                         />
                       </div>
                       <button
@@ -916,8 +978,8 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
 
                   {/* Desktop View Table */}
                   <div className="hidden md:block overflow-x-auto">
-                    <table className="w-full text-left text-xs text-slate-300">
-                      <thead className="text-[10px] text-slate-500 uppercase font-mono border-b border-slate-800/80">
+                    <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+                      <thead className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-mono border-b border-slate-200 dark:border-slate-800/80">
                         <tr>
                           <th className="py-2.5 px-4 font-semibold">Item & Unit Cost</th>
                           <th className="py-2.5 px-4 font-semibold">Price</th>
@@ -925,7 +987,7 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                           <th className="py-2.5 px-4 font-semibold text-center w-12">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800/40">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/40">
                         {receiptItems.length === 0 ? (
                           <tr>
                             <td colSpan={4} className="py-8 px-4 text-center text-slate-500 italic">
@@ -934,16 +996,16 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                           </tr>
                         ) : (
                           receiptItems.map((item, itemIdx) => (
-                            <tr key={`${item.name}-${itemIdx}`} className="hover:bg-slate-900/30 transition">
+                            <tr key={`${item.name}-${itemIdx}`} className="hover:bg-slate-50 dark:hover:bg-slate-900/30 transition">
                               <td className="py-3 px-4">
-                                <span className="font-semibold text-slate-200">{item.name}</span>
+                                <span className="font-semibold text-slate-800 dark:text-slate-200">{item.name}</span>
                                 <div className="text-[10px] text-slate-500 mt-0.5">
                                   {item.assignedTo.length > 0 
                                     ? `Shared by: ${item.assignedTo.join(", ")} (${currencySymbol} ${(item.price / item.assignedTo.length).toFixed(2)} each)` 
                                     : "❌ Not assigned to anyone yet"}
                                 </div>
                               </td>
-                              <td className="py-3 px-4 font-mono font-semibold text-slate-200">{currencySymbol} {item.price.toFixed(2)}</td>
+                              <td className="py-3 px-4 font-mono font-semibold text-slate-800 dark:text-slate-200">{currencySymbol} {item.price.toFixed(2)}</td>
                               <td className="py-3 px-4">
                                 <div className="flex justify-center items-center gap-2">
                                   {friends.map(partner => {
@@ -954,22 +1016,36 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                                         onClick={() => toggleItemAssignment(itemIdx, partner)}
                                         className={`py-1.5 px-2.5 rounded-md border text-[10px] font-mono font-semibold flex items-center gap-1 cursor-pointer transition ${
                                           checked 
-                                            ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-400 font-bold" 
-                                            : "bg-[#0A0B0E] border-slate-800 text-slate-500 hover:text-slate-300"
+                                            ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-600 dark:text-emerald-400 font-bold" 
+                                            : "bg-white dark:bg-[#0A0B0E] border-slate-200 dark:border-slate-800 text-slate-650 dark:text-slate-500 hover:text-slate-900 dark:hover:text-slate-300"
                                         }`}
                                         title={`Assign item to ${partner}`}
                                       >
-                                        {checked ? <UserCheck className="w-3.5 h-3.5 text-emerald-400" /> : <div className="w-3 h-3 border border-slate-700 rounded-full" />}
+                                        {checked ? <UserCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <div className="w-3 h-3 border border-slate-300 dark:border-slate-700 rounded-full" />}
                                         <span>{partner}</span>
                                       </button>
                                     );
                                   })}
+
+                                  {/* Quick Everyone split shortcut */}
+                                  <button
+                                    onClick={() => splitWithAll(itemIdx)}
+                                    className={`py-1.5 px-2 rounded-md border text-[10px] font-sans font-bold flex items-center gap-1 cursor-pointer transition active:scale-95 ${
+                                      friends.every(f => item.assignedTo.includes(f))
+                                        ? "bg-indigo-500/20 border-indigo-505/42 text-indigo-650 dark:text-indigo-400"
+                                        : "bg-indigo-50 dark:bg-indigo-950/20 border-indigo-200 dark:border-indigo-900/40 text-indigo-655 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/30"
+                                    }`}
+                                    title="Toggle assign to everyone"
+                                  >
+                                    <Users className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                                    <span>Everyone</span>
+                                  </button>
                                 </div>
                               </td>
                               <td className="py-3 px-4 text-center">
                                 <button
                                   onClick={() => handleRemoveReceiptItem(itemIdx)}
-                                  className="p-1.5 text-rose-400 hover:text-rose-300 hover:bg-rose-950/20 rounded cursor-pointer transition"
+                                  className="p-1.5 text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 rounded cursor-pointer transition"
                                   title="Delete Item"
                                 >
                                   <Trash2 className="w-3.5 h-3.5 mx-auto" />
@@ -985,7 +1061,7 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                   {/* Mobile View Card Grid Stack: Optimized for touch targets & avoids squishing */}
                   <div className="block md:hidden space-y-3 px-2 pb-2">
                     {receiptItems.length === 0 ? (
-                      <div className="py-8 px-4 text-center text-slate-500 italic border border-dashed border-slate-800 rounded-xl">
+                      <div className="py-8 px-4 text-center text-slate-500 italic border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
                         No items in the receipt yet. Fill out the "Add custom receipt item" form above, or try scanning/uploading a receipt image!
                       </div>
                     ) : (
@@ -994,24 +1070,38 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                         return (
                           <div 
                             key={`${item.name}-${itemIdx}`} 
-                            className="bg-[#0A0B0E]/60 border border-slate-800 rounded-xl p-3.5 space-y-3"
+                            className="bg-white dark:bg-[#0A0B0E]/60 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 space-y-3"
                           >
                             <div className="flex justify-between items-start gap-2">
                               <div className="space-y-0.5">
-                                <h4 className="font-bold text-xs text-slate-200">{item.name}</h4>
-                                <span className="font-mono text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">{currencySymbol} {item.price.toFixed(2)}</span>
+                                <h4 className="font-bold text-xs text-slate-800 dark:text-slate-200">{item.name}</h4>
+                                <span className="font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">{currencySymbol} {item.price.toFixed(2)}</span>
                               </div>
                               <button
                                 onClick={() => handleRemoveReceiptItem(itemIdx)}
-                                className="p-2 text-rose-400 hover:text-rose-300 bg-rose-950/10 hover:bg-rose-950/30 rounded-lg cursor-pointer transition border border-rose-900/30"
+                                className="p-2 text-rose-500 hover:text-rose-600 bg-rose-50 dark:bg-rose-950/10 hover:bg-rose-100 dark:hover:bg-rose-950/30 rounded-lg cursor-pointer transition border border-rose-250/50 dark:border-rose-900/30"
                                 title="Delete Item"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
 
-                            <div className="pt-2 border-t border-slate-800/60">
-                              <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest block mb-1">Assign to:</span>
+                            <div className="pt-2 border-t border-slate-100 dark:border-slate-800/60">
+                              <div className="flex justify-between items-center mb-1.5">
+                                <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest block">Assign to:</span>
+                                <button
+                                  type="button"
+                                  onClick={() => splitWithAll(itemIdx)}
+                                  className={`text-[9px] px-2 py-0.5 rounded border flex items-center gap-1 font-bold cursor-pointer transition active:scale-95 ${
+                                    friends.every(f => item.assignedTo.includes(f))
+                                      ? "bg-indigo-505/15 border-indigo-500/30 text-indigo-650 dark:text-indigo-400"
+                                      : "bg-indigo-50 dark:bg-indigo-950/20 border-indigo-150 dark:border-indigo-900/30 text-indigo-650 dark:text-indigo-455 hover:bg-indigo-100 dark:hover:bg-indigo-950/30"
+                                  }`}
+                                >
+                                  <Users className="w-2.5 h-2.5 text-indigo-500 dark:text-indigo-400" />
+                                  <span>Everyone</span>
+                                </button>
+                              </div>
                               <div className="grid grid-cols-2 gap-2">
                                 {friends.map(partner => {
                                   const checked = item.assignedTo.includes(partner);
@@ -1021,12 +1111,12 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                                       onClick={() => toggleItemAssignment(itemIdx, partner)}
                                       className={`py-2.5 px-3 rounded-lg border text-[11px] font-mono font-bold flex items-center justify-center gap-1.5 cursor-pointer transition duration-150 ${
                                         checked 
-                                          ? "bg-emerald-500/15 border-emerald-500/50 text-emerald-450 font-extrabold shadow-[0_0_8px_rgba(16,185,129,0.1)]" 
-                                          : "bg-[#0A0B0E] border-slate-800 text-slate-400 hover:text-slate-300"
+                                          ? "bg-emerald-500/15 border-emerald-500/50 text-emerald-650 dark:text-emerald-450 font-extrabold shadow-[0_0_8px_rgba(16,185,129,0.1)]" 
+                                          : "bg-white dark:bg-[#0A0B0E] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-305"
                                       }`}
                                       title={`Toggle ${partner}`}
                                     >
-                                      {checked ? <UserCheck className="w-3.5 h-3.5 text-emerald-105" /> : <div className="w-3.5 h-3.5 border border-slate-700/80 rounded-full" />}
+                                      {checked ? <UserCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-105" /> : <div className="w-3.5 h-3.5 border border-slate-300 dark:border-slate-705 rounded-full" />}
                                       <span className="truncate">{partner}</span>
                                     </button>
                                   );
@@ -1034,9 +1124,9 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                               </div>
                             </div>
                             
-                            <div className="text-[10px] text-slate-400 bg-slate-950/60 px-2.5 py-1.5 rounded-lg border border-slate-850/60 flex justify-between items-center">
+                            <div className="text-[10px] text-slate-700 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/60 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-850/60 flex justify-between items-center">
                               <span>Per Person:</span>
-                              <strong className={hasAssignees ? "text-emerald-400 font-mono font-bold" : "text-rose-400"}>
+                              <strong className={hasAssignees ? "text-emerald-600 dark:text-emerald-400 font-mono font-bold" : "text-rose-500"}>
                                 {hasAssignees 
                                   ? `${currencySymbol} ${(item.price / item.assignedTo.length).toFixed(2)}` 
                                   : "❌ Unassigned"}
@@ -1049,23 +1139,23 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                   </div>
 
                   {/* Manual configuration of tax/discount totals */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border-t border-slate-800/80 bg-slate-900/30">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border-t border-slate-200 dark:border-slate-800/80 bg-slate-50 dark:bg-slate-900/30">
                     <div className="space-y-1.5">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Receipt Total Tax & Fees ({currencySymbol})</label>
+                      <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Receipt Total Tax & Fees ({currencySymbol})</label>
                       <input
                         type="number"
                         step="0.01"
                         value={receiptTax}
                         onChange={e => setReceiptTax(parseFloat(e.target.value) || 0)}
-                        className="w-full bg-[#0A0B0E] border border-slate-750 text-xs px-2.5 py-1.5 rounded-lg text-slate-200 font-mono focus:outline-none focus:border-emerald-500/50"
+                        className="w-full bg-white dark:bg-[#0A0B0E] border border-slate-200 dark:border-slate-750 text-xs px-2.5 py-1.5 rounded-lg text-slate-800 dark:text-slate-200 font-mono focus:outline-none focus:border-emerald-500/50"
                       />
-                      <div className="flex gap-1 mt-1.5 bg-slate-950 p-0.5 rounded-lg border border-slate-850">
+                      <div className="flex gap-1 mt-1.5 bg-slate-100 dark:bg-slate-950 p-0.5 rounded-lg border border-slate-200 dark:border-slate-850">
                         <button
                           type="button"
                           onClick={() => setTaxSplitMode("proportional")}
                           className={`flex-1 py-1 text-[9px] font-bold uppercase tracking-wider rounded-md transition cursor-pointer ${
                             taxSplitMode === "proportional"
-                              ? "bg-slate-800 text-emerald-400"
+                              ? "bg-slate-250 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400"
                               : "text-slate-500 hover:text-slate-350"
                           }`}
                         >
@@ -1076,7 +1166,7 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                           onClick={() => setTaxSplitMode("equal")}
                           className={`flex-1 py-1 text-[9px] font-bold uppercase tracking-wider rounded-md transition cursor-pointer ${
                             taxSplitMode === "equal"
-                              ? "bg-slate-800 text-emerald-400"
+                              ? "bg-slate-255 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400"
                               : "text-slate-500 hover:text-slate-350"
                           }`}
                         >
@@ -1086,21 +1176,21 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                     </div>
                     
                     <div className="space-y-1.5">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Receipt Total Service Charge ({currencySymbol})</label>
+                      <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Receipt Total Service Charge ({currencySymbol})</label>
                       <input
                         type="number"
                         step="0.01"
                         value={receiptServiceCharge}
                         onChange={e => setReceiptServiceCharge(parseFloat(e.target.value) || 0)}
-                        className="w-full bg-[#0A0B0E] border border-slate-750 text-xs px-2.5 py-1.5 rounded-lg text-slate-200 font-mono focus:outline-none focus:border-emerald-500/50"
+                        className="w-full bg-white dark:bg-[#0A0B0E] border border-slate-200 dark:border-slate-750 text-xs px-2.5 py-1.5 rounded-lg text-slate-800 dark:text-slate-205 font-mono focus:outline-none focus:border-emerald-500/50"
                       />
-                      <div className="flex gap-1 mt-1.5 bg-slate-950 p-0.5 rounded-lg border border-slate-850">
+                      <div className="flex gap-1 mt-1.5 bg-slate-100 dark:bg-slate-950 p-0.5 rounded-lg border border-slate-200 dark:border-slate-850">
                         <button
                           type="button"
                           onClick={() => setServiceChargeSplitMode("proportional")}
                           className={`flex-1 py-1 text-[9px] font-bold uppercase tracking-wider rounded-md transition cursor-pointer ${
                             serviceChargeSplitMode === "proportional"
-                              ? "bg-slate-800 text-emerald-400"
+                              ? "bg-slate-250 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400"
                               : "text-slate-500 hover:text-slate-350"
                           }`}
                         >
@@ -1111,7 +1201,7 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                           onClick={() => setServiceChargeSplitMode("equal")}
                           className={`flex-1 py-1 text-[9px] font-bold uppercase tracking-wider rounded-md transition cursor-pointer ${
                             serviceChargeSplitMode === "equal"
-                              ? "bg-slate-800 text-emerald-400"
+                              ? "bg-slate-255 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400"
                               : "text-slate-500 hover:text-slate-350"
                           }`}
                         >
@@ -1121,28 +1211,29 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Receipt Total Discounts / Vouchers ({currencySymbol})</label>
+                      <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest block">Receipt Total Discounts / Vouchers ({currencySymbol})</label>
                       <input
                         type="number"
                         step="0.01"
                         value={receiptDiscount}
                         onChange={e => setReceiptDiscount(parseFloat(e.target.value) || 0)}
-                        className="w-full bg-[#0A0B0E] border border-slate-750 text-xs px-2.5 py-1.5 rounded-lg text-slate-200 font-mono focus:outline-none focus:border-emerald-500/50"
+                        className="w-full bg-white dark:bg-[#0A0B0E] border border-slate-200 dark:border-slate-750 text-xs px-2.5 py-1.5 rounded-lg text-slate-850 dark:text-slate-200 font-mono focus:outline-none focus:border-emerald-500/50"
                       />
                       <span className="text-[9px] text-slate-500 block mt-2 text-center italic">Applied using proportional discount rate weight</span>
                     </div>
                   </div>
-
+                  
+                  </div> {/* Closes relative z-10 wrapper */}
                 </div>
               </div>
 
             </div>
 
             {/* Split Breakdown Outcomes Summary Table */}
-            <div className="pt-4 border-t border-slate-800">
-              <div className="bg-[#0A0B0E] border border-slate-800 p-4 rounded-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
+              <div className="bg-white dark:bg-[#0A0B0E] border border-slate-200 dark:border-slate-800 p-4 rounded-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div className="space-y-1">
-                  <p className="text-xs font-bold text-slate-200 uppercase tracking-wider">Dynamic owes sum breakdown</p>
+                  <p className="text-xs font-bold text-slate-800 dark:text-slate-205 uppercase tracking-wider">Dynamic owes sum breakdown</p>
                   <p className="text-[10px] text-slate-500">
                     Each person pays their designated item subtotal + a {taxSplitMode === "equal" ? "equal (flat split)" : "proportional (%)"} share of the {currencySymbol} {receiptTax} tax + {serviceChargeSplitMode === "equal" ? "equal (flat split)" : "proportional (%)"} share of the {currencySymbol} {receiptServiceCharge} service charge minus a proportional discount of the {currencySymbol} {receiptDiscount} discount.
                   </p>
@@ -1165,30 +1256,30 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                   return (
                     <div
                       key={partner}
-                      className={`relative bg-[#0A0B0E] p-6 rounded-2xl border transition duration-300 flex flex-col justify-between ${
+                      className={`relative bg-slate-50 dark:bg-[#0A0B0E] p-6 rounded-2xl border transition duration-300 flex flex-col justify-between ${
                         hasOwes 
-                          ? "border-slate-800 shadow-[0_12px_24px_-10px_rgba(0,0,0,0.6)] hover:border-emerald-500/30" 
-                          : "border-slate-850 opacity-40 border-dashed"
+                          ? "border-slate-200 dark:border-slate-800 shadow-[0_12px_24px_-10px_rgba(0,0,0,0.1)] dark:shadow-[0_12px_24px_-10px_rgba(0,0,0,0.6)] hover:border-emerald-500/30" 
+                          : "border-slate-200 dark:border-slate-850 opacity-40 border-dashed animate-none"
                       }`}
                     >
                       {/* Decorative serrated receipt top edge for active ones */}
                       {hasOwes && (
-                        <div className="absolute top-0 inset-x-0 h-1 bg-[radial-gradient(circle,transparent_40%,#11141B_45%)] bg-[length:8px_8px] bg-repeat-x pointer-events-none" />
+                        <div className="absolute top-0 inset-x-0 h-1 bg-[radial-gradient(circle,transparent_40%,#e2e8f0_45%)] dark:bg-[radial-gradient(circle,transparent_40%,#11141B_45%)] bg-[length:8px_8px] bg-repeat-x pointer-events-none" />
                       )}
 
                       <div className="space-y-4">
                         {/* Receipt Header */}
-                        <div className="flex justify-between items-center pb-2 border-b border-slate-800/40">
+                        <div className="flex justify-between items-center pb-2 border-b border-slate-205 dark:border-slate-800/40">
                           <div>
                             <span className="text-[9px] uppercase font-mono tracking-widest text-slate-500 block">Statement For</span>
-                            <span className="font-bold text-sm text-slate-100 uppercase tracking-wide">{partner}</span>
+                            <span className="font-bold text-sm text-slate-800 dark:text-slate-100 uppercase tracking-wide">{partner}</span>
                           </div>
                           {hasOwes ? (
-                            <span className="text-[9px] font-mono uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-bold">
+                            <span className="text-[9px] font-mono uppercase bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-bold">
                               Owes Share
                             </span>
                           ) : (
-                            <span className="text-[9px] font-mono uppercase bg-slate-900 text-slate-600 border border-slate-850 px-2 py-0.5 rounded-full">
+                            <span className="text-[9px] font-mono uppercase bg-slate-100 dark:bg-slate-900 text-slate-500 dark:text-slate-600 border border-slate-200 dark:border-slate-850 px-2 py-0.5 rounded-full">
                               Settle
                             </span>
                           )}
@@ -1197,13 +1288,13 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                         {/* Grand Total display */}
                         <div className="py-2">
                           <span className="text-[9px] uppercase font-mono tracking-widest text-slate-500 block mb-0.5">Amount Owed</span>
-                          <span className={`text-2xl font-black font-mono tracking-tight block ${hasOwes ? "text-emerald-400" : "text-slate-600"}`}>
+                          <span className={`text-2xl font-black font-mono tracking-tight block ${hasOwes ? "text-emerald-650 dark:text-emerald-400" : "text-slate-400 dark:text-slate-600"}`}>
                             {currencySymbol} {hasOwes ? bObj.total.toFixed(2) : "0.00"}
                           </span>
                         </div>
 
                         {/* Perforated Divider */}
-                        <div className="border-t border-dashed border-slate-800 my-2" />
+                        <div className="border-t border-dashed border-slate-200 dark:border-slate-800 my-2" />
 
                         {/* Invoice Items Block */}
                         <div className="space-y-1.5">
@@ -1223,28 +1314,28 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                                   const metaPart = containsMetaSeparator ? details.split(' - ')[1] : null;
 
                                   return (
-                                    <div key={sidx} className="flex justify-between items-start gap-2 py-1.5 border-b border-slate-850 last:border-0 font-sans">
+                                    <div key={sidx} className="flex justify-between items-start gap-2 py-1.5 border-b border-slate-150 dark:border-slate-850 last:border-0 font-sans">
                                       <div className="min-w-0 flex-1">
-                                        <span className="text-[11px] text-slate-300 font-semibold block truncate leading-tight">{name}</span>
+                                        <span className="text-[11px] text-slate-700 dark:text-slate-300 font-semibold block truncate leading-tight">{name}</span>
                                         {metaPart && (
-                                          <span className="text-[9px] text-slate-500 block leading-normal truncate">{metaPart}</span>
+                                          <span className="text-[9px] text-slate-400 dark:text-slate-500 block leading-normal truncate">{metaPart}</span>
                                         )}
                                       </div>
-                                      <span className="text-[11px] font-mono font-bold text-slate-300 shrink-0 whitespace-nowrap">
+                                      <span className="text-[11px] font-mono font-bold text-slate-600 dark:text-slate-300 shrink-0 whitespace-nowrap">
                                         {pricePart}
                                       </span>
                                     </div>
                                   );
                                 }
                                 return (
-                                  <div key={sidx} className="text-[11px] text-slate-300 py-1 border-b border-slate-850 last:border-0 leading-normal font-sans">
+                                  <div key={sidx} className="text-[11px] text-slate-600 dark:text-slate-300 py-1 border-b border-slate-150 dark:border-slate-850 last:border-0 leading-normal font-sans">
                                     {trimmed}
                                   </div>
                                 );
                               })}
                             </div>
                           ) : (
-                            <span className="text-slate-600 text-[10px] italic block py-2">No personal items allocated to this user.</span>
+                            <span className="text-slate-500 dark:text-slate-600 text-[10px] italic block py-2">No personal items allocated to this user.</span>
                           )}
                         </div>
 

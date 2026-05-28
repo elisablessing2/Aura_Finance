@@ -54,3 +54,11 @@ export interface SandboxLogItem extends QuickScanResult {
   id: string;
   isSelected: boolean;
 }
+
+export interface TrashLog extends FinanceLog {
+  deletedAt: string; // ISO String format YYYY-MM-DDTHH:mm:ss.sssZ
+}
+
+export interface TrashCommitment extends Commitment {
+  deletedAt: string; // ISO String format YYYY-MM-DDTHH:mm:ss.sssZ
+}

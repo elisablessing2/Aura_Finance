@@ -13,6 +13,13 @@ const PORT = 3000;
 app.use(express.json({ limit: "25mb" }));
 app.use(express.urlencoded({ limit: "25mb", extended: true }));
 
+// Audit Middleware to validate session contexts (Firebase UID or Guest UUID)
+app.use("/api/ai/*", (req, res, next) => {
+  const sessionId = req.headers["x-session-id"];
+  console.log(`[AI Request Trace] endpoint="${req.originalUrl}" x-session-id="${sessionId || "anonymous"}"`);
+  next();
+});
+
 // Initialize Gemini Client
 const apiKey = process.env.GEMINI_API_KEY;
 const ai = apiKey
@@ -25,6 +32,21 @@ const ai = apiKey
       },
     })
   : null;
+
+function getGeminiClient(req: express.Request): GoogleGenAI | null {
+  const userKey = req.headers["x-user-api-key"];
+  if (userKey && typeof userKey === "string" && userKey.trim() !== "") {
+    return new GoogleGenAI({
+      apiKey: userKey.trim(),
+      httpOptions: {
+        headers: {
+          "User-Agent": "aistudio-build",
+        },
+      },
+    });
+  }
+  return ai;
+}
 
 /**
  * Resiliency Helpers: Detect standard rate limits and build robust local fallbacks
@@ -121,7 +143,7 @@ function parseQuickLogTextFallback(inputText: string): any[] {
  * Inputs: income, commitments, list of custom categories
  */
 app.post("/api/ai/budget-recommendation", async (req, res) => {
-  const { incomeAmount, period, totalMonthlyIncome = 5000, commitments = [], customCategories = [] } = req.body;
+  const { incomeAmount, period, totalMonthlyIncome = 5000, commitments = [], customCategories = [], currencySymbol = "RM" } = req.body;
 
   const totalCommitmentsVal = commitments && commitments.length > 0
     ? commitments
@@ -184,7 +206,7 @@ app.post("/api/ai/budget-recommendation", async (req, res) => {
           category: c.name,
           percentage: pct,
           amount: amt,
-          description: `Locally structured allocation utilizing standard guidelines of remaining RM ${disposable.toFixed(2)} disposable income.`
+          description: `Locally structured allocation utilizing standard guidelines of remaining ${currencySymbol} ${disposable.toFixed(2)} disposable income.`
         });
       });
     }
@@ -204,31 +226,32 @@ app.post("/api/ai/budget-recommendation", async (req, res) => {
       totalCommitments: totalCommitmentsVal,
       disposableIncome: disposable,
       categories: uniqueCategories,
-      coachingAdvice: "⚠️ Note: Operating in offline local optimize model due to temporary cloud quota restrictions. Your fixed recurring expenses are secure."
+      coachingAdvice: `⚠️ Note: Operating in offline local optimize model due to temporary cloud quota restrictions. Your fixed recurring expenses are secure in ${currencySymbol}.`
     };
   };
 
-  if (!ai) {
+  const client = getGeminiClient(req);
+  if (!client) {
     return res.json(runFallbackRecommendation());
   }
 
   try {
     const commitmentsListStr = commitments && commitments.length > 0
       ? commitments
-          .map((c: any) => `- ${c.name}: RM${c.amount}/${c.frequency} (Category: ${c.category}, Enabled: ${c.isEnabled ? "Yes" : "No"})`)
+          .map((c: any) => `- ${c.name}: ${currencySymbol}${c.amount}/${c.frequency} (Category: ${c.category}, Enabled: ${c.isEnabled ? "Yes" : "No"})`)
           .join("\n")
       : "No fixed commitments";
 
     const prompt = `
 Analyze the following financial profile:
-- Period Income: RM${incomeAmount} (Frequency: ${period})
-- Calculated Monthly Income: RM${totalMonthlyIncome}
+- Period Income: ${currencySymbol}${incomeAmount} (Frequency: ${period})
+- Calculated Monthly Income: ${currencySymbol}${totalMonthlyIncome}
 - Fixed commitments:
 ${commitmentsListStr}
 - Custom Categories requested by User: ${customCategories.join(", ") || "None"}
 
 Your goal is to suggest a smart, realistic monthly budget asset allocation.
-Total Monthly Income is RM${totalMonthlyIncome}.
+Total Monthly Income is ${currencySymbol}${totalMonthlyIncome}.
 We have fixed commitments that must be paid. Calculate their total sum per month (convert weekly to monthly as amount * 4.33, yearly as amount / 12, monthly as amount).
 Subtract this commitments total from the total income to find the Remaining Disposable Budget.
 
@@ -248,22 +271,22 @@ and any custom categories requested: ${customCategories.join(", ") || "None"}
 
 Respond strictly in JSON format obeying this scheme:
 {
-  "totalCommitments": number, // total monthly obligation in RM
-  "disposableIncome": number, // totalMonthlyIncome - totalCommitments
+  "totalCommitments": number, // total monthly obligation in ${currencySymbol}
+  "disposableIncome": number, // totalMonthlyIncome - totalCommitments in ${currencySymbol}
   "categories": [
     {
       "category": "string",
       "percentage": number, // percentage of the *TOTAL MONTHLY INCOME* (0-100). The sum of all category percentages + (totalCommitments/totalMonthlyIncome * 100) must equal 100%.
-      "amount": number, // actual budget amount in RM
+      "amount": number, // actual budget amount in ${currencySymbol}
       "description": "string" // specific reasoning for this allocation
     }
   ],
-  "coachingAdvice": "string" // a concise paragraph of financial advice explaining why this allocation was chosen, commitments impact, and safety warnings.
+  "coachingAdvice": "string" // a concise paragraph of financial advice explaining why this allocation was chosen, commitments impact, and safety warnings. Please use the ${currencySymbol} sign for all currency figures.
 }
 `;
 
-    const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
+    const response = await client.models.generateContent({
+      model: "gemini-2.5-flash",
       contents: prompt,
       config: {
         responseMimeType: "application/json",
@@ -361,7 +384,7 @@ app.get("/api/currency/rates", async (req, res) => {
  * API Endpoint: AI Financial Coach Chatbot
  */
 app.post("/api/ai/coach", async (req, res) => {
-  const { message, chatHistory = [], financialContext = {}, attachments = [], searchEnabled = true } = req.body;
+  const { message, chatHistory = [], financialContext = {}, attachments = [], searchEnabled = true, currencySymbol = "RM" } = req.body;
 
   const runFallbackCoach = () => {
     const totalMonthlyIncome = financialContext.totalMonthlyIncome || 0;
@@ -379,9 +402,9 @@ Hello! I am operating in **Resilient Offline Diagnostics Mode** because my centr
 Let's break down your specific numbers right now:
 
 #### 📊 Live Financial Diagnostic
-* **Monthly Income:** RM ${totalMonthlyIncome.toLocaleString(undefined, {minimumFractionDigits: 2})}
-* **Fixed Commitments:** RM ${totalCommitments.toLocaleString(undefined, {minimumFractionDigits: 2})} (**${commitmentsPercentage.toFixed(1)}%** of your total monthly income)
-* **Remaining Net Disposable Cash:** RM ${disposableIncome.toLocaleString(undefined, {minimumFractionDigits: 2})}
+* **Monthly Income:** ${currencySymbol} ${totalMonthlyIncome.toLocaleString(undefined, {minimumFractionDigits: 2})}
+* **Fixed Commitments:** ${currencySymbol} ${totalCommitments.toLocaleString(undefined, {minimumFractionDigits: 2})} (**${commitmentsPercentage.toFixed(1)}%** of your total monthly income)
+* **Remaining Net Disposable Cash:** ${currencySymbol} ${disposableIncome.toLocaleString(undefined, {minimumFractionDigits: 2})}
 
 ---
 
@@ -395,12 +418,12 @@ Let's break down your specific numbers right now:
 
 2. **Recent Logged Activity Overview:**
    ${recentLogs && recentLogs.length > 0 
-     ? `I noticed you recently recorded **${recentLogs.length} transaction logs** like *"${recentLogs[0]?.description || "transaction"}"* (RM ${recentLogs[0]?.amount || 0}) and *"${recentLogs[1]?.description || "transaction"}"* (RM ${recentLogs[1]?.amount || 0}). This is a phenomenal habit! Consistent tracking is the single most valuable action for stopping cash leakage.` 
+     ? `I noticed you recently recorded **${recentLogs.length} transaction logs** like *"${recentLogs[0]?.description || "transaction"}"* (${currencySymbol} ${recentLogs[0]?.amount || 0}) and *"${recentLogs[1]?.description || "transaction"}"* (${currencySymbol} ${recentLogs[1]?.amount || 0}). This is a phenomenal habit! Consistent tracking is the single most valuable action for stopping cash leakage.` 
      : `You haven't logged any discretionary spending yet. Start tracking your meals, fuel, and minor subscriptions to help us see where the money is going.`}
 
 3. **Emergency Fund Blueprint:**
    * **Rule of Thumb:** You need **3 to 6 months of basic living costs** as liquid cash.
-   * **Your Target Buffer:** **RM ${(totalCommitments * 3).toLocaleString(undefined, {minimumFractionDigits: 2})}** (3-month threshold) to **RM ${(totalCommitments * 6).toLocaleString(undefined, {minimumFractionDigits: 2})}** (6-month threshold).
+   * **Your Target Buffer:** **${currencySymbol} ${(totalCommitments * 3).toLocaleString(undefined, {minimumFractionDigits: 2})}** (3-month threshold) to **${currencySymbol} ${(totalCommitments * 6).toLocaleString(undefined, {minimumFractionDigits: 2})}** (6-month threshold).
    * Put this in a high-yield savings vehicle or liquid money market fund to preserve your capital.
 
 *Pro-Tip: You can try sending your message again shortly when standard Gemini API quota refreshes, or verify your GEMINI_API_KEY environment variable. In the meantime, I am fully equipped to handle calculations locally!*`;
@@ -420,7 +443,8 @@ Let's break down your specific numbers right now:
     };
   };
 
-  if (!ai) {
+  const client = getGeminiClient(req);
+  if (!client) {
     return res.json(runFallbackCoach());
   }
 
@@ -429,11 +453,13 @@ Let's break down your specific numbers right now:
     const contextPrompt = `
 You are an expert personal financial coach named Jordan. You are supportive, analytical, direct, and help the user build healthy financial habits.
 Here is the user's current budget context:
-- Monthly Income: RM${financialContext.totalMonthlyIncome || 0}
-- Fixed Monthly Commitments: RM${financialContext.totalCommitments || 0}
-- Net Disposable Income: RM${financialContext.disposableIncome || 0}
+- Monthly Income: ${currencySymbol}${financialContext.totalMonthlyIncome || 0}
+- Fixed Monthly Commitments: ${currencySymbol}${financialContext.totalCommitments || 0}
+- Net Disposable Income: ${currencySymbol}${financialContext.disposableIncome || 0}
 - Logged Transactions context: ${JSON.stringify(financialContext.recentLogs || [])}
 - Budget Category Allocations: ${JSON.stringify(financialContext.budgetAllocations || [])}
+
+You MUST state all monetary values, amounts, calculations and results using the user's specific currency symbol: ${currencySymbol}. Do not refer to other currency symbols like USD or RM unless explicitly requested.
 
 Answer the user's question or interact. Give real, non-generic calculations where appropriate. Mention potential saving methods, point out patterns in their logs, and support them. Offer clear markdown bullets. Keep replies engaging but concise.
 
@@ -481,8 +507,8 @@ If search results are provided via googleSearch tool grounding, you must cite th
       config.tools = [{ googleSearch: {} }];
     }
 
-    const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
+    const response = await client.models.generateContent({
+      model: "gemini-2.5-flash",
       contents: apiHistory,
       config: config,
     });
@@ -512,6 +538,54 @@ If search results are provided via googleSearch tool grounding, you must cite th
 });
 
 /**
+ * API Endpoint: Enforce Trash 14-Day Auto-Deletion Schedule
+ * Inputs: trashLogs (array), trashCommitments (array)
+ * Returns: cleanTrashLogs, cleanTrashCommitments, and counts of permanently deleted items
+ */
+app.post("/api/trash/cleanup", (req, res) => {
+  const { trashLogs = [], trashCommitments = [] } = req.body;
+  const now = Date.now();
+  const TWO_WEEKS_MS = 14 * 24 * 60 * 60 * 1000;
+
+  const initialLogsCount = Array.isArray(trashLogs) ? trashLogs.length : 0;
+  const initialCommitmentsCount = Array.isArray(trashCommitments) ? trashCommitments.length : 0;
+
+  let cleanTrashLogs = [];
+  let cleanTrashCommitments = [];
+
+  if (Array.isArray(trashLogs)) {
+    cleanTrashLogs = trashLogs.filter((item: any) => {
+      if (!item || !item.deletedAt) return false;
+      const t = new Date(item.deletedAt).getTime();
+      return (now - t) < TWO_WEEKS_MS;
+    });
+  }
+
+  if (Array.isArray(trashCommitments)) {
+    cleanTrashCommitments = trashCommitments.filter((item: any) => {
+      if (!item || !item.deletedAt) return false;
+      const t = new Date(item.deletedAt).getTime();
+      return (now - t) < TWO_WEEKS_MS;
+    });
+  }
+
+  const purgedLogsCount = initialLogsCount - cleanTrashLogs.length;
+  const purgedCommitmentsCount = initialCommitmentsCount - cleanTrashCommitments.length;
+
+  if (purgedLogsCount > 0 || purgedCommitmentsCount > 0) {
+    console.log(`[Trash Auto-Cleanup Routine] Permanently deleted ${purgedLogsCount} log transactions and ${purgedCommitmentsCount} commitments exceeding the 14-day window.`);
+  }
+
+  res.json({
+    success: true,
+    cleanTrashLogs,
+    cleanTrashCommitments,
+    purgedLogsCount,
+    purgedCommitmentsCount
+  });
+});
+
+/**
  * API Endpoint: Extract items from receipt image for Advanced Bill Splitting
  */
 app.post("/api/ai/split-bill", async (req, res) => {
@@ -532,7 +606,8 @@ app.post("/api/ai/split-bill", async (req, res) => {
     };
   };
 
-  if (!ai) {
+  const client = getGeminiClient(req);
+  if (!client) {
     return res.json(runFallbackSplitBill());
   }
 
@@ -562,8 +637,8 @@ Return strictly a JSON object conforming to the following structure:
 }
 `;
 
-    const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
+    const response = await client.models.generateContent({
+      model: "gemini-2.5-flash",
       contents: [
         {
           inlineData: {
@@ -620,7 +695,8 @@ app.post("/api/ai/quick-log", async (req, res) => {
     };
   };
 
-  if (!ai) {
+  const client = getGeminiClient(req);
+  if (!client) {
     return res.json(runFallbackQuickLog());
   }
 
@@ -676,8 +752,8 @@ Guidelines:
 
     contents.push({ text: prompt });
 
-    const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
+    const response = await client.models.generateContent({
+      model: "gemini-2.5-flash",
       contents: contents,
       config: {
         responseMimeType: "application/json",

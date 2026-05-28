@@ -12,6 +12,7 @@
         "incomeSetup": { "type": "object" },
         "customCategories": { "type": "array" },
         "coachingAdvice": { "type": "string" },
+        "theme": { "type": "string", "enum": ["dark", "light"] },
         "createdAt": { "type": "string" },
         "updatedAt": { "type": "string" }
       },
@@ -68,6 +69,41 @@
         "updatedAt": { "type": "string" }
       },
       "required": ["category", "ownerId", "percentage", "amount", "createdAt"]
+    },
+    "TrashTransaction": {
+      "title": "TrashTransaction",
+      "description": "Deleted transactions held in trash for up to 14 days",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "type": { "type": "string" },
+        "amount": { "type": "number" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "date": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "deletedAt": { "type": "string" }
+      },
+      "required": ["id", "ownerId", "type", "amount", "category", "date", "deletedAt"]
+    },
+    "TrashCommitment": {
+      "title": "TrashCommitment",
+      "description": "Deleted fixed commitments held in trash for up to 14 days",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "name": { "type": "string" },
+        "amount": { "type": "number" },
+        "dueDate": { "type": "string" },
+        "frequency": { "type": "string" },
+        "category": { "type": "string" },
+        "notes": { "type": "string" },
+        "isEnabled": { "type": "boolean" },
+        "deletedAt": { "type": "string" }
+      },
+      "required": ["id", "ownerId", "name", "amount", "frequency", "category", "isEnabled", "deletedAt"]
     }
   },
   "firestore": {
@@ -86,6 +122,14 @@
     "/users/{userId}/plan_distributions/{distributionId}": {
       "schema": "PlanDistribution",
       "description": "Customized/budgeted categories owned by this user"
+    },
+    "/users/{userId}/trash_transactions/{trashTransactionId}": {
+      "schema": "TrashTransaction",
+      "description": "Deleted transactions owned by this user (max capacity 10, deleted after 14 days)"
+    },
+    "/users/{userId}/trash_commitments/{trashCommitmentId}": {
+      "schema": "TrashCommitment",
+      "description": "Deleted commitments owned by this user (max capacity 5, deleted after 14 days)"
     }
   }
 }

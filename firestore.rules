@@ -37,6 +37,7 @@ service cloud.firestore {
         && (!('incomeSetup' in data) || data.incomeSetup == null || data.incomeSetup is map)
         && (!('customCategories' in data) || data.customCategories == null || data.customCategories is list)
         && (!('coachingAdvice' in data) || data.coachingAdvice == null || data.coachingAdvice is string)
+        && (!('theme' in data) || data.theme == null || data.theme is string)
         && (!('currencySymbol' in data) || data.currencySymbol == null || data.currencySymbol is string);
     }
 
@@ -78,6 +79,33 @@ service cloud.firestore {
         && (!('description' in data) || data.description == null || data.description is string);
     }
 
+    // Trash Transactions Entity Validator
+    function isValidTrashTransaction(data, userId) {
+      return data.id is string
+        && data.ownerId == userId
+        && data.type in ['income', 'expense']
+        && data.amount is number
+        && data.category is string
+        && (!('description' in data) || data.description == null || (data.description is string && data.description.size() <= 500))
+        && data.date is string
+        && data.deletedAt is string
+        && (!('paymentMethod' in data) || data.paymentMethod == null || data.paymentMethod is string);
+    }
+
+    // Trash Commitments Validator
+    function isValidTrashCommitment(data, userId) {
+      return data.id is string
+        && data.ownerId == userId
+        && data.name is string
+        && data.amount is number
+        && (!('dueDate' in data) || data.dueDate == null || data.dueDate is string)
+        && data.frequency in ['weekly', 'monthly', 'yearly']
+        && data.category is string
+        && (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 1000))
+        && data.isEnabled is bool
+        && data.deletedAt is string;
+    }
+
     // Main Match Blocks
     match /users/{userId} {
       allow get: if isOwner(userId);
@@ -110,6 +138,24 @@ service cloud.firestore {
         allow get, list: if isOwner(userId);
         allow create: if isOwner(userId) && isValidId(distributionId) && isValidPlanDistribution(incoming(), userId);
         allow update: if isOwner(userId) && isValidId(distributionId) && isValidPlanDistribution(incoming(), userId)
+          && incoming().ownerId == existing().ownerId; // Prevent changing owners
+        allow delete: if isOwner(userId);
+      }
+
+      // Subcollection: trash_transactions
+      match /trash_transactions/{trashTransactionId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(trashTransactionId) && isValidTrashTransaction(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(trashTransactionId) && isValidTrashTransaction(incoming(), userId)
+          && incoming().ownerId == existing().ownerId; // Prevent changing owners
+        allow delete: if isOwner(userId);
+      }
+
+      // Subcollection: trash_commitments
+      match /trash_commitments/{trashCommitmentId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(trashCommitmentId) && isValidTrashCommitment(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(trashCommitmentId) && isValidTrashCommitment(incoming(), userId)
           && incoming().ownerId == existing().ownerId; // Prevent changing owners
         allow delete: if isOwner(userId);
       }

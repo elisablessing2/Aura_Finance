@@ -1,1 +1,195 @@
 @import "tailwindcss";
+
+@variant dark (&:where(.dark, .dark *));
+
+/* ========================================== */
+/* LIGHT MODE ENVELOPE OVERRIDES & POLISHING  */
+/* ========================================== */
+
+/* Use standard Tailwind variables or direct CSS selectors to override hardcoded dark states cleanly */
+
+.light {
+  /* Soft atmospheric multi-colored radial gradient background */
+  background: radial-gradient(at 0% 0%, rgba(224, 231, 255, 0.45) 0px, transparent 50%),
+              radial-gradient(at 50% 0%, rgba(243, 232, 255, 0.45) 0px, transparent 50%),
+              radial-gradient(at 100% 0%, rgba(219, 234, 254, 0.45) 0px, transparent 50%),
+              #F8FAFC !important;
+  background-attachment: fixed !important;
+  color: #0F172A !important;
+}
+
+/* Root background elements - make them transparent to let the gradient through */
+.light body,
+.light .bg-\[\#0A0B0E\],
+.light .bg-\[\#0a0b0e\],
+.light .bg-\[\#0D0F14\],
+.light .bg-\[\#0d0f14\],
+.light .bg-slate-950,
+.light .bg-\[\#0A0B0E\] {
+  background: transparent !important;
+}
+
+/* Base card backgrounds & borders reset for premium glassmorphism */
+.light .bg-\[\#161B22\],
+.light .bg-\[\#161b22\],
+.light .bg-white,
+.light .bg-slate-900 {
+  background-color: rgba(255, 255, 255, 0.65) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border-color: rgba(255, 255, 255, 0.6) !important;
+  box-shadow: 0 8px 32px 0 rgba(15, 23, 42, 0.04), inset 0 1px 1px 0 rgba(255, 255, 255, 0.4) !important;
+}
+
+/* General containers & subpanels */
+.light .bg-\[\#020408\],
+.light .bg-[#020408],
+.light .bg-slate-900\/60,
+.light .bg-slate-900\/40,
+.light .bg-[#0D0F14]/40,
+.light .bg-slate-50,
+.light .bg-slate-100 {
+  background-color: rgba(255, 255, 255, 0.4) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
+}
+
+/* Override solid dark sections */
+.light .bg-slate-800,
+.light .bg-slate-850,
+.light .bg-slate-850\/50,
+.light .bg-[#0f1216] {
+  background-color: rgba(255, 255, 255, 0.5) !important;
+  backdrop-filter: blur(6px) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+}
+
+.light .hover\:bg-slate-800\/40:hover {
+  background-color: rgba(255, 255, 255, 0.6) !important;
+}
+
+.light .bg-slate-800\/80 {
+  background-color: rgba(255, 255, 255, 0.5) !important;
+}
+
+.light .hover\:bg-slate-800\/60:hover {
+  background-color: rgba(255, 255, 255, 0.6) !important;
+}
+
+/* Border overrides - clean translucent glass boundaries */
+.light .border-slate-800,
+.light .border-slate-850,
+.light .border-slate-700,
+.light .border-slate-755,
+.light .border-slate-700\/80,
+.light .border-slate-900,
+.light .border-slate-200,
+.light .border-slate-150 {
+  border-color: rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Primary/Secondary text color tuning for proper readability standards */
+.light .text-slate-200,
+.light .text-slate-100,
+.light .text-slate-300,
+.light .text-slate-550,
+.light .text-slate-50,
+.light h1, .light h2, .light h3, .light h4, .light h5 {
+  color: #0F172A !important;
+}
+
+.light .text-slate-400,
+.light .text-slate-350,
+.light .text-slate-500,
+.light .text-slate-450 {
+  color: #475569 !important;
+}
+
+/* Floating quick toggles */
+.light .bg-\[\#161B22\] .text-slate-200 {
+  color: #0F172A !important;
+}
+
+/* Sidebar lists & links active states */
+.light .bg-slate-800\/80 {
+  background-color: rgba(255, 255, 255, 0.55) !important;
+}
+
+/* Inputs, Textareas, and Dropdown Controls as premium frosted plates */
+.light input,
+.light select,
+.light textarea {
+  background-color: rgba(255, 255, 255, 0.75) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  color: #0F172A !important;
+  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+}
+
+.light input::placeholder,
+.light textarea::placeholder {
+  color: #94A3B8 !important;
+}
+
+.light input:focus,
+.light select:focus,
+.light textarea:focus {
+  border-color: #10B981 !important; /* Emerald primary highlight */
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.15) !important;
+}
+
+/* Override chart tooltip or specific popup menus */
+.light .shadow-2xl,
+.light .shadow-xl {
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.06), inset 0 1px 1px 0 rgba(255, 255, 255, 0.4) !important;
+}
+
+/* Recharts light overrides */
+.light .recharts-default-tooltip {
+  background-color: rgba(255, 255, 255, 0.85) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.6) !important;
+  color: #0F172A !important;
+}
+
+/* Quick log and Coach message logs */
+.light .bg-slate-950\/60,
+.light .bg-slate-900\/80,
+.light .bg-[#0A0B0E] {
+  background-color: rgba(255, 255, 255, 0.5) !important;
+  border-color: rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Chat text bubble overrides */
+.light .bg-slate-800\/40 {
+  background-color: rgba(255, 255, 255, 0.5) !important;
+  border: 1px solid rgba(15, 23, 42, 0.06) !important;
+}
+
+/* Safe/un-collapsed alerts layout styling */
+.light .bg-amber-500\/10 {
+  background-color: rgba(254, 243, 199, 0.8) !important;
+  backdrop-filter: blur(8px) !important;
+  color: #92400E !important;
+}
+.light .bg-emerald-500\/10 {
+  background-color: rgba(209, 250, 229, 0.8) !important;
+  backdrop-filter: blur(8px) !important;
+  color: #065F46 !important;
+}
+.light .bg-rose-500\/10 {
+  background-color: rgba(254, 226, 226, 0.8) !important;
+  backdrop-filter: blur(8px) !important;
+  color: #991B1B !important;
+}
+
+/* Standard scrollbars styling */
+.light ::-webkit-scrollbar-track {
+  background: #F8FAFC;
+}
+.light ::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 4px;
+}

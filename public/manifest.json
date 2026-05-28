@@ -1,0 +1,18 @@
+{
+  "short_name": "Aura Finance",
+  "name": "Aura Finance - AI Assistant Suite & Coach",
+  "description": "An AI-powered personal budget tracker and financial coach",
+  "start_url": "/",
+  "background_color": "#0D0F14",
+  "theme_color": "#101418",
+  "display": "standalone",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
