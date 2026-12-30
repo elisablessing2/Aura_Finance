@@ -28,6 +28,10 @@ service cloud.firestore {
       return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-\\.]+$');
     }
 
+    function isNum(val) {
+      return val is int || val is float;
+    }
+
     // Entity validation blueprints
     function isValidUser(data, userId) {
       return data.uid == userId 
@@ -38,20 +42,48 @@ service cloud.firestore {
         && (!('customCategories' in data) || data.customCategories == null || data.customCategories is list)
         && (!('coachingAdvice' in data) || data.coachingAdvice == null || data.coachingAdvice is string)
         && (!('theme' in data) || data.theme == null || data.theme is string)
-        && (!('currencySymbol' in data) || data.currencySymbol == null || data.currencySymbol is string);
+        && (!('themePreference' in data) || data.themePreference == null || data.themePreference is string)
+        && (!('lockedCategories' in data) || data.lockedCategories == null || data.lockedCategories is map)
+        && (!('defaultAccountId' in data) || data.defaultAccountId == null || data.defaultAccountId is string)
+        && (!('coachingDefaultView' in data) || data.coachingDefaultView == null || data.coachingDefaultView is string)
+        && (!('scannerDefaultSourceAccountId' in data) || data.scannerDefaultSourceAccountId == null || data.scannerDefaultSourceAccountId is string)
+        && (!('scannerDefaultDestinationAccountId' in data) || data.scannerDefaultDestinationAccountId == null || data.scannerDefaultDestinationAccountId is string)
+        && (!('scannerDefaultIncomeAccountId' in data) || data.scannerDefaultIncomeAccountId == null || data.scannerDefaultIncomeAccountId is string)
+        && (!('scannerDefaultExpenseAccountId' in data) || data.scannerDefaultExpenseAccountId == null || data.scannerDefaultExpenseAccountId is string)
+        && (!('currencySymbol' in data) || data.currencySymbol == null || data.currencySymbol is string)
+        && (!('createdAt' in data) || data.createdAt == null || data.createdAt is string)
+        && (!('updatedAt' in data) || data.updatedAt == null || data.updatedAt is string);
     }
 
     // Transactions Entity Validator
     function isValidTransaction(data, userId) {
       return data.id is string
         && data.ownerId == userId
-        && data.type in ['income', 'expense']
-        && data.amount is number
+        && data.type in ['income', 'expense', 'transfer']
+        && isNum(data.amount)
         && data.category is string
         && data.category.size() <= 100
         && (!('description' in data) || data.description == null || (data.description is string && data.description.size() <= 500))
         && data.date is string
-        && (!('paymentMethod' in data) || data.paymentMethod == null || data.paymentMethod is string);
+        && (!('paymentMethod' in data) || data.paymentMethod == null || data.paymentMethod is string)
+        && (!('account_id' in data) || data.account_id == null || data.account_id is string)
+        && (!('from_account_id' in data) || data.from_account_id == null || data.from_account_id is string)
+        && (!('to_account_id' in data) || data.to_account_id == null || data.to_account_id is string)
+        && (!('createdAt' in data) || data.createdAt == null || data.createdAt is string)
+        && (!('updatedAt' in data) || data.updatedAt == null || data.updatedAt is string);
+    }
+
+    // FinancialAccounts Entity Validator
+    function isValidFinancialAccount(data, userId) {
+      return data.id is string
+        && data.name is string
+        && data.name.size() <= 100
+        && data.icon is string
+        && data.color is string
+        && (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 1000))
+        && isNum(data.initialBalance)
+        && data.createdAt is string
+        && (!('updatedAt' in data) || data.updatedAt == null || data.updatedAt is string);
     }
 
     // Commitments Entity Validator
@@ -60,13 +92,16 @@ service cloud.firestore {
         && data.ownerId == userId
         && data.name is string
         && data.name.size() <= 200
-        && data.amount is number
+        && isNum(data.amount)
         && (!('dueDate' in data) || data.dueDate == null || data.dueDate is string)
         && data.frequency in ['weekly', 'monthly', 'yearly']
         && data.category is string
         && data.category.size() <= 100
         && (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 1000))
-        && data.isEnabled is bool;
+        && data.isEnabled is bool
+        && (!('account_id' in data) || data.account_id == null || data.account_id is string)
+        && (!('createdAt' in data) || data.createdAt == null || data.createdAt is string)
+        && (!('updatedAt' in data) || data.updatedAt == null || data.updatedAt is string);
     }
 
     // PlanDistributions Entity Validator
@@ -74,22 +109,29 @@ service cloud.firestore {
       return data.category is string
         && data.category.size() <= 100
         && data.ownerId == userId
-        && data.percentage is number
-        && data.amount is number
-        && (!('description' in data) || data.description == null || data.description is string);
+        && isNum(data.percentage)
+        && isNum(data.amount)
+        && (!('description' in data) || data.description == null || data.description is string)
+        && (!('createdAt' in data) || data.createdAt == null || data.createdAt is string)
+        && (!('updatedAt' in data) || data.updatedAt == null || data.updatedAt is string);
     }
 
     // Trash Transactions Entity Validator
     function isValidTrashTransaction(data, userId) {
       return data.id is string
         && data.ownerId == userId
-        && data.type in ['income', 'expense']
-        && data.amount is number
+        && data.type in ['income', 'expense', 'transfer']
+        && isNum(data.amount)
         && data.category is string
         && (!('description' in data) || data.description == null || (data.description is string && data.description.size() <= 500))
         && data.date is string
         && data.deletedAt is string
-        && (!('paymentMethod' in data) || data.paymentMethod == null || data.paymentMethod is string);
+        && (!('paymentMethod' in data) || data.paymentMethod == null || data.paymentMethod is string)
+        && (!('account_id' in data) || data.account_id == null || data.account_id is string)
+        && (!('from_account_id' in data) || data.from_account_id == null || data.from_account_id is string)
+        && (!('to_account_id' in data) || data.to_account_id == null || data.to_account_id is string)
+        && (!('createdAt' in data) || data.createdAt == null || data.createdAt is string)
+        && (!('updatedAt' in data) || data.updatedAt == null || data.updatedAt is string);
     }
 
     // Trash Commitments Validator
@@ -97,13 +139,40 @@ service cloud.firestore {
       return data.id is string
         && data.ownerId == userId
         && data.name is string
-        && data.amount is number
+        && isNum(data.amount)
         && (!('dueDate' in data) || data.dueDate == null || data.dueDate is string)
         && data.frequency in ['weekly', 'monthly', 'yearly']
         && data.category is string
         && (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 1000))
         && data.isEnabled is bool
-        && data.deletedAt is string;
+        && data.deletedAt is string
+        && (!('account_id' in data) || data.account_id == null || data.account_id is string)
+        && (!('createdAt' in data) || data.createdAt == null || data.createdAt is string)
+        && (!('updatedAt' in data) || data.updatedAt == null || data.updatedAt is string);
+    }
+
+    // SavingGoals Entity Validator
+    function isValidSavingGoal(data, userId) {
+      return data.id is string
+        && data.ownerId == userId
+        && data.title is string
+        && data.title.size() <= 200
+        && isNum(data.currentAmount)
+        && isNum(data.targetAmount)
+        && (!('isDeleted' in data) || data.isDeleted == null || data.isDeleted is bool)
+        && (!('account_id' in data) || data.account_id == null || data.account_id is string)
+        && (!('saving_treatment' in data) || data.saving_treatment == null || data.saving_treatment in ['savings', 'history'])
+        && (!('createdAt' in data) || data.createdAt == null || data.createdAt is string)
+        && (!('updatedAt' in data) || data.updatedAt == null || data.updatedAt is string);
+    }
+
+    // MonthlyBudgets Entity Validator
+    function isValidMonthlyBudget(data, userId) {
+      return data.month is string
+        && data.ownerId == userId
+        && data.recommendations is list
+        && (!('createdAt' in data) || data.createdAt == null || data.createdAt is string)
+        && (!('updatedAt' in data) || data.updatedAt == null || data.updatedAt is string);
     }
 
     // Main Match Blocks
@@ -114,6 +183,23 @@ service cloud.firestore {
       allow create: if isOwner(userId) && isValidUser(incoming(), userId);
       allow update: if isOwner(userId) && isValidUser(incoming(), userId);
       allow delete: if false;
+
+      // Subcollection: monthly_budgets
+      match /monthly_budgets/{monthId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(monthId) && isValidMonthlyBudget(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(monthId) && isValidMonthlyBudget(incoming(), userId)
+          && incoming().ownerId == existing().ownerId; // Prevent changing owners
+        allow delete: if isOwner(userId);
+      }
+
+      // Subcollection: accounts
+      match /accounts/{accountId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(accountId) && isValidFinancialAccount(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(accountId) && isValidFinancialAccount(incoming(), userId);
+        allow delete: if isOwner(userId);
+      }
 
       // Subcollection: transactions
       match /transactions/{transactionId} {
@@ -156,6 +242,24 @@ service cloud.firestore {
         allow get, list: if isOwner(userId);
         allow create: if isOwner(userId) && isValidId(trashCommitmentId) && isValidTrashCommitment(incoming(), userId);
         allow update: if isOwner(userId) && isValidId(trashCommitmentId) && isValidTrashCommitment(incoming(), userId)
+          && incoming().ownerId == existing().ownerId; // Prevent changing owners
+        allow delete: if isOwner(userId);
+      }
+
+      // Subcollection: saving_goals
+      match /saving_goals/{savingGoalId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(savingGoalId) && isValidSavingGoal(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(savingGoalId) && isValidSavingGoal(incoming(), userId)
+          && incoming().ownerId == existing().ownerId; // Prevent changing owners
+        allow delete: if isOwner(userId);
+      }
+
+      // Subcollection: trash_saving_goals
+      match /trash_saving_goals/{trashSavingGoalId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(trashSavingGoalId) && isValidSavingGoal(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(trashSavingGoalId) && isValidSavingGoal(incoming(), userId)
           && incoming().ownerId == existing().ownerId; // Prevent changing owners
         allow delete: if isOwner(userId);
       }

@@ -41,6 +41,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Bypass caching inside development sandbox environments to ensure live changes are instantly loaded
+  const isDev = requestUrl.hostname.includes("run.app") || requestUrl.hostname.includes("localhost") || requestUrl.hostname.includes("127.0.0.1");
+  if (isDev) {
+    return;
+  }
+
   // Handle local application shell requests with stale-while-revalidate strategy
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {

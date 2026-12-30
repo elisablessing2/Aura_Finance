@@ -17,15 +17,39 @@ import {
   ExternalLink
 } from "lucide-react";
 
-// Exchange rates relative to USD
+// Exchange rates relative to USD (Comprehensive coverage across regions)
 const EXCHANGE_RATES: Record<string, number> = {
+  // Global Reserve / America
   USD: 1.00,
-  MYR: 4.68,
-  SGD: 1.35,
+  CAD: 1.37,
+  MXN: 18.30,
+  
+  // Europe
   EUR: 0.92,
   GBP: 0.79,
-  INR: 83.20,
+  CHF: 0.89,
+  RUB: 89.00,
+
+  // Southeast Asia
+  MYR: 4.68,
+  SGD: 1.35,
   IDR: 16250.00,
+  THB: 36.70,
+  PHP: 58.50,
+  VND: 25400.00,
+
+  // Asia
+  INR: 83.20,
+  JPY: 157.00,
+  CNY: 7.25,
+  KRW: 1370.00,
+  HKD: 7.80,
+
+  // South America
+  BRL: 5.35,
+  ARS: 900.05,
+  CLP: 920.00,
+  COP: 4000.00,
 };
 
 interface Item {
@@ -38,11 +62,34 @@ interface SmartToolsProps {
   currencySymbol?: string;
   customCategories?: string[];
   onAddLogs?: (newLogs: any[]) => void;
+  activeTab?: 'calc' | 'currency' | 'splitter';
+  onTabChange?: (tab: 'calc' | 'currency' | 'splitter') => void;
+  theme?: string;
+  useDecimals?: boolean;
 }
 
-export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
+export default function SmartTools({ 
+  currencySymbol = "RM",
+  customCategories,
+  onAddLogs,
+  activeTab,
+  onTabChange,
+  theme,
+  useDecimals = true
+}: SmartToolsProps) {
+  const formatPrice = (val: number) => val.toFixed(useDecimals ? 2 : 0);
+
   // Navigation inside the tools container
-  const [activeSubTab, setActiveSubTab] = useState<'calc' | 'currency' | 'splitter'>('calc');
+  const [localActiveSubTab, setLocalActiveSubTab] = useState<'calc' | 'currency' | 'splitter'>('calc');
+  
+  const activeSubTab = activeTab !== undefined ? activeTab : localActiveSubTab;
+  const setActiveSubTab = (tab: 'calc' | 'currency' | 'splitter') => {
+    if (onTabChange) {
+      onTabChange(tab);
+    } else {
+      setLocalActiveSubTab(tab);
+    }
+  };
   const [showSplitterDisclaimer, setShowSplitterDisclaimer] = useState(true);
 
   // --- Calculator State ---
@@ -53,6 +100,44 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
     if (val === "C") {
       setCalcInput("");
       setCalcResult(null);
+    } else if (val === "⌫" || val === "Backspace") {
+      setCalcInput((prev) => prev.slice(0, -1));
+    } else if (val === "CE") {
+      setCalcInput((prev) => {
+        const trimmed = prev.trim();
+        const match = trimmed.match(/^(.*?[+\-*/()]\s*)[0-9.]+%?$/);
+        if (match) {
+          return match[1];
+        }
+        if (/^[0-9.]+%?$/.test(trimmed)) {
+          return "";
+        }
+        return prev.slice(0, -1);
+      });
+    } else if (val === "+/-") {
+      setCalcInput((prev) => {
+        if (!prev) return "-";
+        // Find the last segment of continuous digits (and dots)
+        const match = prev.match(/^(.*?)((?:-)?\d*\.?\d+)(%?)$/);
+        if (match) {
+          const prefix = match[1];
+          let numberPart = match[2];
+          const suffix = match[3];
+          
+          if (numberPart.startsWith("-")) {
+            numberPart = numberPart.substring(1);
+          } else {
+            numberPart = "-" + numberPart;
+          }
+          return prefix + numberPart + suffix;
+        }
+        // Fallback:
+        if (prev.endsWith("-")) {
+          return prev.slice(0, -1);
+        } else {
+          return prev + "-";
+        }
+      });
     } else if (val === "=") {
       try {
         // Safe evaluation fallback with robust contextual percentage support
@@ -146,6 +231,7 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
   const [rates, setRates] = useState<Record<string, number>>(EXCHANGE_RATES);
   const [ratesUpdatedTime, setRatesUpdatedTime] = useState<string>("Offline cache");
   const [isUpdatingRates, setIsUpdatingRates] = useState<boolean>(false);
+  const [copiedConversion, setCopiedConversion] = useState(false);
 
   const fetchRates = async () => {
     setIsUpdatingRates(true);
@@ -599,41 +685,44 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
   };
 
   return (
-    <div className="bg-white dark:bg-[#161B22] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden mt-6">
+    <div id="aura-smart-utilities-card" className="bg-white dark:bg-[#161B22] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden mt-6">
       {/* Header Utilities Selector */}
-      <div className="bg-white dark:bg-[#11141B] px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-3">
+      <div id="aura-smart-utilities-top-bar" className="bg-white dark:bg-[#11141B] px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap justify-between items-center gap-3">
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-emerald-650 dark:text-emerald-400 animate-pulse" />
           <h3 className="text-xs font-bold text-slate-950 dark:text-white uppercase tracking-wider">Aura Intelligent Smart Utilities</h3>
         </div>
 
         {/* Action segment sub tabs */}
-        <div className="flex gap-1.5 p-1 bg-slate-50 dark:bg-[#0A0B0E] rounded-xl border border-slate-200 dark:border-slate-850 font-medium">
+        <div className="grid grid-cols-3 sm:flex gap-1 p-1 bg-slate-50 dark:bg-[#0A0B0E] rounded-xl border border-slate-200 dark:border-slate-850 font-medium w-full sm:w-auto">
           <button
             onClick={() => setActiveSubTab('calc')}
-            className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${activeSubTab === 'calc' ? 'bg-emerald-500 text-black shadow-md' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}`}
+            className={`px-1 py-1.5 sm:px-3 sm:py-1.5 rounded-lg text-[9px] sm:text-[10px] font-bold uppercase tracking-wider transition cursor-pointer flex items-center justify-center ${activeSubTab === 'calc' ? 'bg-emerald-500 text-black shadow-md' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}`}
           >
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 justify-center">
               <Calculator className="w-3.5 h-3.5" />
-              <span>Calculator</span>
+              <span className="sm:hidden block truncate">Calc</span>
+              <span className="hidden sm:inline">Calculator</span>
             </div>
           </button>
           <button
             onClick={() => setActiveSubTab('currency')}
-            className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${activeSubTab === 'currency' ? 'bg-emerald-500 text-black shadow-md' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'}`}
+            className={`px-1 py-1.5 sm:px-3 sm:py-1.5 rounded-lg text-[9px] sm:text-[10px] font-bold uppercase tracking-wider transition cursor-pointer flex items-center justify-center ${activeSubTab === 'currency' ? 'bg-emerald-500 text-black shadow-md' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'}`}
           >
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 justify-center">
               <Coins className="w-3.5 h-3.5" />
-              <span>Currency</span>
+              <span className="sm:hidden block truncate">Rates</span>
+              <span className="hidden sm:inline">Currency</span>
             </div>
           </button>
           <button
             onClick={() => setActiveSubTab('splitter')}
-            className={`px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${activeSubTab === 'splitter' ? 'bg-emerald-500 text-black shadow-md' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}`}
+            className={`px-1 py-1.5 sm:px-3 sm:py-1.5 rounded-lg text-[9px] sm:text-[10px] font-bold uppercase tracking-wider transition cursor-pointer flex items-center justify-center ${activeSubTab === 'splitter' ? 'bg-emerald-500 text-black shadow-md' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}`}
           >
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 justify-center">
               <Users className="w-3.5 h-3.5" />
-              <span>AI Bill Splitter</span>
+              <span className="sm:hidden block truncate">Split</span>
+              <span className="hidden sm:inline">AI Bill Splitter</span>
             </div>
           </button>
         </div>
@@ -644,7 +733,7 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
         
         {/* Sub-tab: Calculator */}
         {activeSubTab === 'calc' && (
-          <div className="max-w-xs mx-auto space-y-4">
+          <div id="smart-tool-calc" className="max-w-xs mx-auto space-y-4">
             {/* Screen */}
             <div className="bg-slate-100 dark:bg-[#0A0B0E] p-4 rounded-xl border border-slate-300 dark:border-slate-800 flex flex-col justify-end text-right min-h-[72px] shadow-inner font-mono">
               <span className="text-xs font-bold text-slate-700 dark:text-slate-300 truncate">{calcInput || "0"}</span>
@@ -656,32 +745,47 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
             {/* Matrix buttons */}
             <div className="grid grid-cols-4 gap-2">
               {[
-                "C", "(", ")", "%",
-                "7", "8", "9", "/",
-                "4", "5", "6", "*",
-                "1", "2", "3", "-",
-                "0", ".", "=", "+"
-              ].map((btn) => (
-                <button
-                  key={btn}
-                  onClick={() => handleCalcBtn(btn)}
-                  className={`py-3 rounded-lg transition cursor-pointer select-none font-sans text-sm ${
-                    btn === "C" ? "bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-250 dark:border-rose-500/30 hover:bg-rose-100 dark:hover:bg-rose-500/25 font-bold" :
+                "C", "CE", "⌫", "+/-",
+                "(", ")", "%", "/",
+                "7", "8", "9", "*",
+                "4", "5", "6", "-",
+                "1", "2", "3", "+",
+                "0", "00", ".", "="
+              ].map((btn) => {
+                let btnClass = "";
+                if (theme === 'terracotta') {
+                  if (btn === "C" || btn === "CE" || btn === "⌫") {
+                    btnClass = "bg-rose-100 text-rose-750 hover:bg-rose-200 border border-rose-300 font-bold text-base";
+                  } else if (btn === "=") {
+                    btnClass = "bg-[#E2725B] text-white hover:bg-[#D0624C] font-extrabold border border-[#E2725B] shadow-md text-base active:scale-95";
+                  } else if (["+", "-", "*", "/", "(", ")", "%", "+/-"].includes(btn)) {
+                    btnClass = "bg-[#FCF2EA] text-[#E2725B] hover:bg-[#F2E5DB] border border-[#EADAC9] font-bold text-base";
+                  } else {
+                    btnClass = "bg-white text-[#2D2825] hover:bg-orange-50 border border-[#EADAC9] font-black text-base active:scale-95";
+                  }
+                } else {
+                  btnClass = (btn === "C" || btn === "CE" || btn === "⌫") ? "bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-250 dark:border-rose-500/30 hover:bg-rose-100 dark:hover:bg-rose-500/25 font-bold text-sm" :
                     btn === "=" ? "bg-emerald-500 text-black hover:bg-emerald-600 font-extrabold shadow-[0_0_12px_rgba(16,185,129,0.3)] text-base" :
-                    ["+", "-", "*", "/", "(", ")", "%"].includes(btn) ? "bg-slate-200 dark:bg-[#11141B] text-emerald-750 dark:text-emerald-400 hover:bg-slate-300 dark:hover:bg-slate-800 border border-slate-350 dark:border-slate-800 font-bold text-base" :
-                    "bg-white dark:bg-slate-900 text-black dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 border-2 border-slate-350 dark:border-slate-700 shadow-md font-black text-base transform hover:scale-[1.02] active:scale-95"
-                  }`}
-                >
-                  {btn}
-                </button>
-              ))}
+                    ["+", "-", "*", "/", "(", ")", "%", "+/-"].includes(btn) ? "bg-slate-200 dark:bg-[#11141B] text-emerald-750 dark:text-emerald-400 hover:bg-slate-300 dark:hover:bg-slate-800 border border-slate-350 dark:border-slate-800 font-bold text-base" :
+                    "bg-white dark:bg-slate-900 text-black dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 border-2 border-slate-350 dark:border-slate-700 shadow-md font-black text-base transform hover:scale-[1.02] active:scale-95";
+                }
+                return (
+                  <button
+                    key={btn}
+                    onClick={() => handleCalcBtn(btn)}
+                    className={`py-3 rounded-lg transition cursor-pointer select-none font-sans ${btnClass}`}
+                  >
+                    {btn}
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
 
         {/* Sub-tab: Currency Converter */}
         {activeSubTab === 'currency' && (
-          <div className="max-w-md mx-auto space-y-4">
+          <div id="smart-tool-currency" className="max-w-md mx-auto space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
               
               {/* Value Input */}
@@ -751,6 +855,31 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                 <span className="text-[9px] text-slate-505 dark:text-slate-600 block mt-1">
                   1 {fromCurrency} ≈ {((rates[toCurrency] || 1) / (rates[fromCurrency] || 1)).toFixed(4)} {toCurrency}
                 </span>
+                
+                <div className="flex justify-center pt-2.5 pb-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const textToCopy = `${parseFloat(currencyAmount).toLocaleString()} ${fromCurrency} = ${getConvertedAmount()} ${toCurrency}`;
+                      navigator.clipboard.writeText(textToCopy);
+                      setCopiedConversion(true);
+                      setTimeout(() => setCopiedConversion(false), 2000);
+                    }}
+                    className="px-3.5 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold text-[10px] uppercase tracking-wider rounded-lg transition border border-emerald-500/20 hover:border-emerald-500/40 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    {copiedConversion ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-500 animate-pulse" />
+                        <span>Result Copied!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5 text-emerald-500" />
+                        <span>Copy Result</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
               <div className="pt-2 border-t border-slate-200 dark:border-slate-800/60 flex flex-wrap gap-2 justify-between items-center text-[10px] text-slate-500">
                 <span className="truncate">Rates update: {ratesUpdatedTime}</span>
@@ -782,7 +911,7 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
 
         {/* Sub-tab: Advanced AI Bill Splitter */}
         {activeSubTab === 'splitter' && (
-          <div className="space-y-6">
+          <div id="smart-tool-splitter" className="space-y-6">
             {/* Disclaimer block - Goal 5 Requirement */}
             {showSplitterDisclaimer && (
               <div className="bg-amber-500/5 border border-amber-500/20 p-3.5 rounded-xl text-amber-400 text-xs flex items-start gap-2.5 justify-between">
@@ -1289,7 +1418,7 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                         <div className="py-2">
                           <span className="text-[9px] uppercase font-mono tracking-widest text-slate-500 block mb-0.5">Amount Owed</span>
                           <span className={`text-2xl font-black font-mono tracking-tight block ${hasOwes ? "text-emerald-650 dark:text-emerald-400" : "text-slate-400 dark:text-slate-600"}`}>
-                            {currencySymbol} {hasOwes ? bObj.total.toFixed(2) : "0.00"}
+                            {currencySymbol} {hasOwes ? bObj.total.toFixed(useDecimals ? 2 : 0) : (useDecimals ? "0.00" : "0")}
                           </span>
                         </div>
 
@@ -1347,24 +1476,24 @@ export default function SmartTools({ currencySymbol = "RM" }: SmartToolsProps) {
                           <div className="space-y-1.5 pt-1 text-[10px] font-sans">
                             <div className="flex justify-between text-slate-500">
                               <span>Item Subtotal:</span>
-                              <span className="font-mono text-slate-300">{currencySymbol} {bObj.subtotal.toFixed(2)}</span>
+                              <span className="font-mono text-slate-300">{currencySymbol} {bObj.subtotal.toFixed(useDecimals ? 2 : 0)}</span>
                             </div>
                             {bObj.taxShare > 0 && (
                               <div className="flex justify-between text-slate-500">
                                 <span className="truncate">Tax ({taxSplitMode === "equal" ? "Equal" : "Proportional"}):</span>
-                                <span className="font-mono text-amber-500/80">+{currencySymbol} {bObj.taxShare.toFixed(2)}</span>
+                                <span className="font-mono text-amber-500/80">+{currencySymbol} {bObj.taxShare.toFixed(useDecimals ? 2 : 0)}</span>
                               </div>
                             )}
                             {bObj.serviceChargeShare > 0 && (
                               <div className="flex justify-between text-slate-500">
                                 <span className="truncate">Svc. Charge ({serviceChargeSplitMode === "equal" ? "Equal" : "Proportional"}):</span>
-                                <span className="font-mono text-amber-500/80">+{currencySymbol} {bObj.serviceChargeShare.toFixed(2)}</span>
+                                <span className="font-mono text-amber-500/80">+{currencySymbol} {bObj.serviceChargeShare.toFixed(useDecimals ? 2 : 0)}</span>
                               </div>
                             )}
                             {bObj.discountShare > 0 && (
                               <div className="flex justify-between text-slate-500">
                                 <span className="truncate">Discount (Proportional):</span>
-                                <span className="font-mono text-rose-450">-{currencySymbol} {bObj.discountShare.toFixed(2)}</span>
+                                <span className="font-mono text-rose-450">-{currencySymbol} {bObj.discountShare.toFixed(useDecimals ? 2 : 0)}</span>
                               </div>
                             )}
                           </div>

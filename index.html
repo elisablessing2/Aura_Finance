@@ -22,15 +22,25 @@
     <!-- Service Worker Registration -->
     <script>
       if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js')
-            .then(reg => {
-              console.log('[Service Worker] Registered successfully with scope:', reg.scope);
-            })
-            .catch(err => {
-              console.error('[Service Worker] Registration failed:', err);
-            });
-        });
+        const isDev = window.location.hostname.includes('run.app') || window.location.hostname.includes('localhost') || window.location.hostname.includes('127.0.0.1');
+        if (isDev) {
+          navigator.serviceWorker.getRegistrations().then(registrations => {
+            for (let registration of registrations) {
+              registration.unregister();
+              console.log('[Service Worker] Auto-unregistered in dev environment to prevent stale cache');
+            }
+          });
+        } else {
+          window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/sw.js')
+              .then(reg => {
+                console.log('[Service Worker] Registered successfully with scope:', reg.scope);
+              })
+              .catch(err => {
+                console.error('[Service Worker] Registration failed:', err);
+              });
+          });
+        }
       }
     </script>
   </body>

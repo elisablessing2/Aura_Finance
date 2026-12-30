@@ -13,6 +13,12 @@
         "customCategories": { "type": "array" },
         "coachingAdvice": { "type": "string" },
         "theme": { "type": "string", "enum": ["dark", "light"] },
+        "lockedCategories": { "type": "object" },
+        "defaultAccountId": { "type": "string" },
+        "scannerDefaultSourceAccountId": { "type": "string" },
+        "scannerDefaultDestinationAccountId": { "type": "string" },
+        "scannerDefaultIncomeAccountId": { "type": "string" },
+        "scannerDefaultExpenseAccountId": { "type": "string" },
         "createdAt": { "type": "string" },
         "updatedAt": { "type": "string" }
       },
@@ -20,21 +26,39 @@
     },
     "Transaction": {
       "title": "Transaction",
-      "description": "Financial ledger log item (either income or expense)",
+      "description": "Financial ledger log item (either income, expense, or transfer)",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
         "ownerId": { "type": "string" },
-        "type": { "type": "string" },
+        "type": { "type": "string", "enum": ["income", "expense", "transfer"] },
         "amount": { "type": "number" },
         "category": { "type": "string" },
         "description": { "type": "string" },
         "date": { "type": "string" },
         "paymentMethod": { "type": "string" },
+        "account_id": { "type": "string" },
+        "from_account_id": { "type": "string" },
+        "to_account_id": { "type": "string" },
         "createdAt": { "type": "string" },
         "updatedAt": { "type": "string" }
       },
       "required": ["id", "ownerId", "type", "amount", "category", "date", "createdAt"]
+    },
+    "FinancialAccount": {
+      "title": "FinancialAccount",
+      "description": "An account for tracking money (Cash, Bank, E-wallet)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "icon": { "type": "string" },
+        "color": { "type": "string" },
+        "notes": { "type": "string" },
+        "initialBalance": { "type": "number" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "name", "icon", "color", "initialBalance", "createdAt"]
     },
     "Commitment": {
       "title": "Commitment",
@@ -50,6 +74,7 @@
         "category": { "type": "string" },
         "notes": { "type": "string" },
         "isEnabled": { "type": "boolean" },
+        "account_id": { "type": "string" },
         "createdAt": { "type": "string" },
         "updatedAt": { "type": "string" }
       },
@@ -77,12 +102,15 @@
       "properties": {
         "id": { "type": "string" },
         "ownerId": { "type": "string" },
-        "type": { "type": "string" },
+        "type": { "type": "string", "enum": ["income", "expense", "transfer"] },
         "amount": { "type": "number" },
         "category": { "type": "string" },
         "description": { "type": "string" },
         "date": { "type": "string" },
         "paymentMethod": { "type": "string" },
+        "account_id": { "type": "string" },
+        "from_account_id": { "type": "string" },
+        "to_account_id": { "type": "string" },
         "deletedAt": { "type": "string" }
       },
       "required": ["id", "ownerId", "type", "amount", "category", "date", "deletedAt"]
@@ -101,15 +129,55 @@
         "category": { "type": "string" },
         "notes": { "type": "string" },
         "isEnabled": { "type": "boolean" },
+        "account_id": { "type": "string" },
         "deletedAt": { "type": "string" }
       },
       "required": ["id", "ownerId", "name", "amount", "frequency", "category", "isEnabled", "deletedAt"]
+    },
+    "SavingGoal": {
+      "title": "SavingGoal",
+      "description": "Savings goals with progression metrics",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "title": { "type": "string" },
+        "currentAmount": { "type": "number" },
+        "targetAmount": { "type": "number" },
+        "isDeleted": { "type": "boolean" },
+        "account_id": { "type": "string" },
+        "saving_treatment": { "type": "string", "enum": ["savings", "history"] },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "ownerId", "title", "currentAmount", "targetAmount", "createdAt"]
+    },
+    "MonthlyBudget": {
+      "title": "MonthlyBudget",
+      "description": "Customized budget recommendations for a specific month",
+      "type": "object",
+      "properties": {
+        "month": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "recommendations": { "type": "array" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["month", "ownerId", "recommendations", "createdAt"]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": "User",
       "description": "The root human user document mapping to their Firebase UID"
+    },
+    "/users/{userId}/accounts/{accountId}": {
+      "schema": "FinancialAccount",
+      "description": "Financial accounts owned by the user"
+    },
+    "/users/{userId}/monthly_budgets/{monthId}": {
+      "schema": "MonthlyBudget",
+      "description": "Monthly budgets details for a specific month"
     },
     "/users/{userId}/transactions/{transactionId}": {
       "schema": "Transaction",
@@ -130,6 +198,14 @@
     "/users/{userId}/trash_commitments/{trashCommitmentId}": {
       "schema": "TrashCommitment",
       "description": "Deleted commitments owned by this user (max capacity 5, deleted after 14 days)"
+    },
+    "/users/{userId}/saving_goals/{savingGoalId}": {
+      "schema": "SavingGoal",
+      "description": "Savings goals targeted by the user tracking amounts"
+    },
+    "/users/{userId}/trash_saving_goals/{trashSavingGoalId}": {
+      "schema": "SavingGoal",
+      "description": "Deleted savings goals stored temporarily in trash"
     }
   }
 }

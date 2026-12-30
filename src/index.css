@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Literata:ital,opsz,wght@0,7..72,200..900;1,7..72,200..900&family=Inter:wght@400;500;600;700;800;900&family=Archivo+Narrow:wght@700&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&family=Pixelify+Sans:wght@400;700&display=swap');
 @import "tailwindcss";
 
 @variant dark (&:where(.dark, .dark *));
@@ -34,10 +35,10 @@
 .light .bg-\[\#161b22\],
 .light .bg-white,
 .light .bg-slate-900 {
-  background-color: rgba(255, 255, 255, 0.65) !important;
-  backdrop-filter: blur(14px) !important;
-  -webkit-backdrop-filter: blur(14px) !important;
-  border-color: rgba(255, 255, 255, 0.6) !important;
+  background-color: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border-color: rgba(255, 255, 255, 0.75) !important;
   box-shadow: 0 8px 32px 0 rgba(15, 23, 42, 0.04), inset 0 1px 1px 0 rgba(255, 255, 255, 0.4) !important;
 }
 
@@ -49,10 +50,10 @@
 .light .bg-[#0D0F14]/40,
 .light .bg-slate-50,
 .light .bg-slate-100 {
-  background-color: rgba(255, 255, 255, 0.4) !important;
-  backdrop-filter: blur(8px) !important;
-  -webkit-backdrop-filter: blur(8px) !important;
-  border-color: rgba(255, 255, 255, 0.45) !important;
+  background-color: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border-color: rgba(255, 255, 255, 0.55) !important;
 }
 
 /* Override solid dark sections */
@@ -60,9 +61,9 @@
 .light .bg-slate-850,
 .light .bg-slate-850\/50,
 .light .bg-[#0f1216] {
-  background-color: rgba(255, 255, 255, 0.5) !important;
-  backdrop-filter: blur(6px) !important;
-  -webkit-backdrop-filter: blur(6px) !important;
+  background-color: rgba(255, 255, 255, 0.82) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
 }
 
 .light .hover\:bg-slate-800\/40:hover {
@@ -99,6 +100,22 @@
   color: #0F172A !important;
 }
 
+/* Vivid high contrast text overrides for wallet/account containers on Glassmorphism */
+.light .account-glass-card h3.account-card-title,
+.light .account-glass-card .account-card-title {
+  color: #ffffff !important;
+}
+
+.light .account-glass-card span,
+.light .account-glass-card p {
+  color: rgba(255, 255, 255, 0.90) !important;
+}
+
+.light .account-glass-card .text-lg,
+.light .account-glass-card span.text-lg {
+  color: #ffffff !important;
+}
+
 .light .text-slate-400,
 .light .text-slate-350,
 .light .text-slate-500,
@@ -113,18 +130,18 @@
 
 /* Sidebar lists & links active states */
 .light .bg-slate-800\/80 {
-  background-color: rgba(255, 255, 255, 0.55) !important;
+  background-color: rgba(255, 255, 255, 0.85) !important;
 }
 
 /* Inputs, Textareas, and Dropdown Controls as premium frosted plates */
 .light input,
 .light select,
 .light textarea {
-  background-color: rgba(255, 255, 255, 0.75) !important;
-  backdrop-filter: blur(8px) !important;
-  -webkit-backdrop-filter: blur(8px) !important;
+  background-color: rgba(255, 255, 255, 0.95) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
   color: #0F172A !important;
-  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+  border: 1px solid rgba(15, 23, 42, 0.15) !important;
 }
 
 .light input::placeholder,
@@ -139,17 +156,74 @@
   box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.15) !important;
 }
 
+/* ======================================================== */
+/* OPAQUE MODE OVERRIDES FOR GLASSMORPHISM THEME (LIGHT)    */
+/* ======================================================== */
+.glass-opaque.light .bg-\[\#161B22\],
+.glass-opaque.light .bg-\[\#161b22\],
+.glass-opaque.light .bg-white,
+.glass-opaque.light .bg-slate-900 {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03) !important;
+}
+
+.glass-opaque.light .bg-\[\#020408\],
+.glass-opaque.light .bg-slate-900\/60,
+.glass-opaque.light .bg-slate-900\/40,
+.glass-opaque.light .backdrop-blur-md,
+.glass-opaque.light .backdrop-blur-sm,
+.glass-opaque.light .backdrop-blur-xs,
+.glass-opaque.light [class*="backdrop-blur"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.glass-opaque.light .bg-\[\#020408\],
+.glass-opaque.light .bg-slate-900\/60,
+.glass-opaque.light .bg-slate-900\/40,
+.glass-opaque.light .bg-\[\#0D0F14\]\/40,
+.glass-opaque.light .bg-slate-50,
+.glass-opaque.light .bg-slate-100 {
+  background-color: #f8fafc !important;
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+
+/* Specific solid sections */
+.glass-opaque.light .bg-slate-800,
+.glass-opaque.light .bg-slate-850,
+.glass-opaque.light .bg-slate-850\/50,
+.glass-opaque.light .bg-\[\#0f1216\] {
+  background-color: #f1f5f9 !important;
+  background: #f1f5f9 !important;
+}
+
+/* Inputs, textareas, drop-downs when opaque is selected */
+.glass-opaque.light input,
+.glass-opaque.light select,
+.glass-opaque.light textarea {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
 /* Override chart tooltip or specific popup menus */
 .light .shadow-2xl,
 .light .shadow-xl {
-  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.06), inset 0 1px 1px 0 rgba(255, 255, 255, 0.4) !important;
+  box-shadow: 0 8px 32px 0 rgba(15, 23, 42, 0.04), inset 0 1px 1px 0 rgba(255, 255, 255, 0.4) !important;
 }
 
 /* Recharts light overrides */
 .light .recharts-default-tooltip {
-  background-color: rgba(255, 255, 255, 0.85) !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
   border: 1px solid rgba(255, 255, 255, 0.6) !important;
   color: #0F172A !important;
 }
@@ -158,13 +232,13 @@
 .light .bg-slate-950\/60,
 .light .bg-slate-900\/80,
 .light .bg-[#0A0B0E] {
-  background-color: rgba(255, 255, 255, 0.5) !important;
+  background-color: rgba(255, 255, 255, 0.86) !important;
   border-color: rgba(15, 23, 42, 0.08) !important;
 }
 
 /* Chat text bubble overrides */
 .light .bg-slate-800\/40 {
-  background-color: rgba(255, 255, 255, 0.5) !important;
+  background-color: rgba(255, 255, 255, 0.86) !important;
   border: 1px solid rgba(15, 23, 42, 0.06) !important;
 }
 
@@ -193,3 +267,1902 @@
   background: #CBD5E1;
   border-radius: 4px;
 }
+
+/* ========================================== */
+/* TERRACOTTA PREMIUM THEME OVERRIDES        */
+/* ========================================== */
+
+.terracotta {
+  background-color: #FFF8F4 !important;
+  background-image: none !important;
+  background: #FFF8F4 !important;
+  color: #2D2825 !important;
+  font-family: "Inter", system-ui, -apple-system, sans-serif !important;
+}
+
+/* Disable ALL transparent backdrop filters & blurs on any elements */
+.terracotta * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Headings & Brand Text: Literata Serif styling */
+.terracotta h1, 
+.terracotta h2, 
+.terracotta h3, 
+.terracotta h4, 
+.terracotta h5, 
+.terracotta .font-serif,
+.terracotta [class*="tracking-wide"],
+.terracotta [class*="tracking-wider"],
+.terracotta [class*="tracking-widest"] {
+  font-family: "Literata", Georgia, serif !important;
+  color: #2D2825 !important;
+}
+
+/* Base Body Containers & Outer Screens */
+.terracotta body,
+.terracotta .bg-\[\#0A0B0E\],
+.terracotta .bg-\[\#0a0b0e\],
+.terracotta .bg-\[\#0D0F14\],
+.terracotta .bg-\[\#0d0f14\],
+.terracotta .bg-slate-950,
+.terracotta .bg-\[\#020408\],
+.terracotta .bg-\[\#11141B\]\/95 {
+  background: #FFF8F4 !important;
+  background-color: #FFF8F4 !important;
+}
+
+/* Solid soft cream plates with NO transparency and custom card shadow */
+.terracotta .bg-\[\#161B22\],
+.terracotta .bg-\[\#161b22\],
+.terracotta .bg-white,
+.terracotta .bg-slate-900,
+.terracotta .bg-slate-900\/60,
+.terracotta .bg-slate-900\/40,
+.terracotta .bg-\[\#161B22\]\/40 {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  border: none !important;
+  box-shadow: 0 10px 25px -5px rgba(226, 114, 91, 0.05), 0 4px 12px -2px rgba(45, 40, 37, 0.04) !important;
+  border-radius: 20px !important;
+  opacity: 1 !important;
+}
+
+/* Remove all generic/outer borders on any list items, main containers, and tables */
+.terracotta .border,
+.terracotta div[class*="border-slate-800"],
+.terracotta div[class*="border-slate-700"],
+.terracotta div[class*="border-slate-200"],
+.terracotta div[class*="border-slate-150"],
+.terracotta .border-slate-800,
+.terracotta .border-slate-850,
+.terracotta .border-slate-700,
+.terracotta .border-slate-200,
+.terracotta .border-slate-150 {
+  border: none !important;
+}
+
+/* Explicit borders kept only for input fields, select boxes, textareas and interactive buttons inside cards */
+.terracotta input,
+.terracotta select,
+.terracotta textarea,
+.terracotta button.border,
+.terracotta button[class*="border"] {
+  border: 1px solid #EADAC9 !important;
+}
+
+/* Simple boundary line separator instead of full square boxes inside cards */
+.terracotta .border-b,
+.terracotta [class*="border-b-"] {
+  border-bottom: 1px solid #F0E2D5 !important;
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  border-width: 0 0 1px 0 !important;
+}
+.terracotta .border-t,
+.terracotta [class*="border-t-"] {
+  border-top: 1px solid #F0E2D5 !important;
+  border-bottom: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  border-width: 1px 0 0 0 !important;
+}
+
+/* Individual 4 Metric Card Background Colors in Terracotta Zen - plain colour, no borders */
+.terracotta #dashboard-income-card {
+  background-color: #C5ECCC !important;
+  background: #C5ECCC !important;
+  border: none !important;
+  box-shadow: 0 10px 25px -5px rgba(45, 40, 37, 0.05), 0 4px 12px -2px rgba(45, 40, 37, 0.03) !important;
+}
+.terracotta #dashboard-commitments-card {
+  background-color: #FF8A72 !important;
+  background: #FF8A72 !important;
+  border: none !important;
+  box-shadow: 0 10px 25px -5px rgba(45, 40, 37, 0.05), 0 4px 12px -2px rgba(45, 40, 37, 0.03) !important;
+}
+.terracotta #dashboard-disposable-card {
+  background-color: #B1AAD0 !important;
+  background: #B1AAD0 !important;
+  border: none !important;
+  box-shadow: 0 10px 25px -5px rgba(45, 40, 37, 0.05), 0 4px 12px -2px rgba(45, 40, 37, 0.03) !important;
+}
+.terracotta #dashboard-logged-card {
+  background-color: #FFD172 !important;
+  background: #FFD172 !important;
+  border: none !important;
+  box-shadow: 0 10px 25px -5px rgba(45, 40, 37, 0.05), 0 4px 12px -2px rgba(45, 40, 37, 0.03) !important;
+}
+
+/* Corner formatting */
+.terracotta .rounded-xl {
+  border-radius: 16px !important;
+}
+.terracotta .rounded-2xl,
+.terracotta .rounded-3xl {
+  border-radius: 24px !important;
+}
+
+/* Interactive sections & secondary blocks inside cards (use light beige backgrounds instead of white borders) */
+.terracotta .bg-slate-50,
+.terracotta .bg-slate-100,
+.terracotta .bg-slate-800,
+.terracotta .bg-slate-850,
+.terracotta .bg-\[\#0d0f14\]\/95,
+.terracotta .bg-white\/70,
+.terracotta .bg-slate-50\/60,
+.terracotta .bg-\[\#0D0F14\]\/40 {
+  background-color: #FFF8F4 !important;
+  background: #FFF8F4 !important;
+  border: none !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+}
+
+/* Mobile bottom navigation overrides for gorgeous selected / unselected states conforming to #1F1B17 / #f9ddd5 */
+.terracotta .md\:hidden.fixed.bottom-0 {
+  background-color: #FFEDE9 !important;
+  background: #FFEDE9 !important;
+  border-top: 1px solid rgba(226, 114, 91, 0.12) !important;
+  box-shadow: 0 -8px 24px rgba(31, 27, 23, 0.08), 0 -2px 8px rgba(31, 27, 23, 0.04) !important;
+}
+.terracotta .md\:hidden.fixed.bottom-0 button:not(:nth-child(3)) {
+  color: #56423e !important;
+  padding: 6px 14px !important;
+  border-radius: 16px !important; /* Squircle (square but rounded corner) */
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+.terracotta .md\:hidden.fixed.bottom-0 button:not(:nth-child(3)) * {
+  color: inherit !important;
+}
+/* Style the text-white state on mobile active nav button with active background squircle */
+.terracotta .md\:hidden.fixed.bottom-0 button.font-bold:not(:nth-child(3)) {
+  background-color: #E2725B !important;
+  color: #FFF8F4 !important; /* Active text and icon inside the active squircle to creamy-white */
+}
+/* For AI Scan button: preserve circular button layout with white bg and orange icon/text */
+.terracotta .md\:hidden.fixed.bottom-0 button:nth-child(3) {
+  padding: 0 !important;
+  background-color: transparent !important;
+}
+.terracotta .md\:hidden.fixed.bottom-0 button div[class*="bg-"] {
+  background-color: #ffffff !important;
+  border-color: #ffffff !important;
+  box-shadow: 0 4px 10px rgba(226, 114, 91, 0.15) !important;
+}
+.terracotta .md\:hidden.fixed.bottom-0 button div[class*="bg-"] svg,
+.terracotta .md\:hidden.fixed.bottom-0 button div[class*="bg-"] * {
+  color: #E2725B !important;
+}
+.terracotta .md\:hidden.fixed.bottom-0 button:nth-child(3) span {
+  color: #56423e !important; /* Inactive label styling */
+}
+.terracotta .md\:hidden.fixed.bottom-0 button.font-bold:nth-child(3) span {
+  color: #E2725B !important; /* Active label styling */
+}
+
+/* Core font labels override */
+.terracotta .text-slate-200,
+.terracotta .text-slate-100,
+.terracotta .text-slate-305,
+.terracotta .text-slate-300,
+.terracotta .text-slate-550,
+.terracotta .text-slate-50,
+.terracotta .text-white,
+.terracotta .text-slate-350,
+.terracotta .text-slate-800,
+.terracotta .text-slate-900 {
+  color: #2D2825 !important;
+}
+
+.terracotta .text-slate-400,
+.terracotta .text-slate-500,
+.terracotta .text-slate-450 {
+  color: #5C524C !important;
+}
+
+.terracotta .text-emerald-400,
+.terracotta .text-emerald-500,
+.terracotta .text-emerald-550,
+.terracotta .text-emerald-600 {
+  color: #4E6E56 !important;
+}
+
+/* Safe/Wellness Accents (Sage Green overrides) */
+.terracotta .bg-emerald-505,
+.terracotta .bg-emerald-500,
+.terracotta .bg-emerald-550,
+.terracotta .bg-emerald-600 {
+  background-color: #C5ECCC !important;
+  background: #C5ECCC !important;
+  color: #2D2825 !important;
+  border-radius: 12px !important;
+  border: none !important;
+}
+
+.terracotta .hover\:bg-emerald-600:hover,
+.terracotta .hover\:bg-emerald-500:hover {
+  background-color: #B0DAC0 !important;
+  background: #B0DAC0 !important;
+}
+
+/* Brand Highlight Theme: Terracotta Sun active states */
+.terracotta .bg-rose-500,
+.terracotta .bg-rose-650,
+.terracotta .bg-rose-600,
+.terracotta .bg-rose-555 {
+  background-color: #E2725B !important;
+  background: #E2725B !important;
+  color: #FFF8F4 !important;
+}
+
+.terracotta .text-rose-400,
+.terracotta .text-rose-500 {
+  color: #E2725B !important;
+}
+
+/* Selected active indicators */
+.terracotta .active-tab,
+.terracotta .bg-slate-800\/80 {
+  background-color: #E2725B !important;
+  color: #FFF8F4 !important;
+}
+
+/* Form inputs & controls styled cleanly for Terracotta Zen */
+.terracotta input,
+.terracotta select,
+.terracotta textarea {
+  background-color: #ffffff !important;
+  border: 1px solid #EADAC9 !important;
+  color: #2D2825 !important;
+  border-radius: 12px !important;
+  opacity: 1 !important;
+}
+
+.terracotta input:focus,
+.terracotta select:focus,
+.terracotta textarea:focus {
+  border-color: #E2725B !important;
+  box-shadow: none !important;
+}
+
+.terracotta .text-\[\#0A0B0E\] {
+  color: #2D2825 !important;
+}
+
+.terracotta .bg-amber-500\/10 {
+  background-color: #F5EAE0 !important;
+  color: #D4A373 !important;
+}
+
+/* Specific high-contrast overrides for dark green containers in Terracotta Zen */
+.terracotta .balance-card-white {
+  color: #FFF8F4 !important;
+}
+.terracotta .balance-card-cream {
+  color: #FCF2EA !important;
+}
+.terracotta .balance-card-emerald {
+  color: #A7F3D0 !important; /* soft bright green */
+}
+.terracotta .balance-card-rose {
+  color: #FECACA !important; /* soft bright red */
+}
+.terracotta .balance-card-green {
+  color: #34D399 !important;
+}
+
+/* ========================================== */
+/* STYLISH TERRACOTTA OVERRIDES              */
+/* ========================================== */
+
+/* Item 1: Active Ledger View Card background #FFB4A5 and custom contents */
+.terracotta #active-ledger-view-card,
+.terracotta [id="active-ledger-view-card"],
+.terracotta #active-ledger-view-card button,
+.terracotta [id="active-ledger-view-card"] button {
+  background-color: #FFB4A5 !important;
+  background: #FFB4A5 !important;
+  color: #2D2825 !important;
+  border: none !important;
+  box-shadow: 0 10px 25px -5px rgba(226, 114, 91, 0.05), 0 4px 12px -2px rgba(45, 40, 37, 0.04) !important;
+}
+
+.terracotta #active-ledger-view-card *,
+.terracotta [id="active-ledger-view-card"] * {
+  color: #2D2825 !important;
+}
+
+.terracotta #active-ledger-view-card select,
+.terracotta [id="active-ledger-view-card"] select {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  color: #2D2825 !important;
+  border: 1px solid #EADAC9 !important;
+}
+
+/* Item 1: Horizontal Category Scroll card and elements */
+.terracotta #horizontal-category-scroll-card {
+  background-color: #FFB4A5 !important;
+  background: #FFB4A5 !important;
+  box-shadow: 0 10px 25px -5px rgba(226, 114, 91, 0.05), 0 4px 12px -2px rgba(45, 40, 37, 0.04) !important;
+  border: none !important;
+}
+
+.terracotta #horizontal-category-scroll-card * {
+  color: #2D2825 !important;
+}
+
+.terracotta #horizontal-category-scroll-card [class*="bg-gradient-to-l"] {
+  display: none !important;
+}
+
+/* Make category items inside horizontal category white */
+.terracotta #horizontal-category-scroll-card .category-pill,
+.terracotta #horizontal-category-scroll-card div[class*="row-span-1"],
+.terracotta #horizontal-category-scroll-card button[class*="row-span-1"] {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  border: 1px solid #FFDCD5 !important;
+}
+
+.terracotta #horizontal-category-scroll-card .category-pill *,
+.terracotta #horizontal-category-scroll-card div[class*="row-span-1"] *,
+.terracotta #horizontal-category-scroll-card button[class*="row-span-1"] * {
+  color: #2D2825 !important;
+}
+
+/* Item 2: Ledger/History Page UI */
+/* Elevate Wallet Picker / Ledger Account Selector so shadows from higher elements don't overlap */
+.terracotta #ledger-account-selector-card {
+  box-shadow: 0 10px 25px -5px rgba(226, 114, 91, 0.05), 0 4px 12px -2px rgba(45, 40, 37, 0.04) !important;
+  position: relative !important;
+  z-index: 10 !important;
+}
+
+/* Unified logs card layout */
+.terracotta #unified-ledger-logs-card {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  box-shadow: 0 10px 25px -5px rgba(226, 114, 91, 0.05), 0 4px 12px -2px rgba(45, 40, 37, 0.04) !important;
+  border-radius: 24px !important;
+  border: none !important;
+}
+
+.terracotta #unified-ledger-logs-card div[class*="border-b"],
+.terracotta #unified-ledger-logs-card div[class*="border-t"] {
+  border-bottom: 1px solid #F0E2D5 !important;
+}
+
+/* Set inside logs rows color to #F4F0EA */
+.terracotta #unified-ledger-logs-card .space-y-2\.5 > div {
+  background-color: #F4F0EA !important;
+  background: #F4F0EA !important;
+  border: none !important;
+}
+
+.terracotta #unified-ledger-logs-card .space-y-2\.5 > div * {
+  color: #2D2825 !important;
+}
+
+.terracotta #unified-ledger-logs-card .space-y-2\.5 > div:hover {
+  background-color: #EADAC9 !important;
+  background: #EADAC9 !important;
+}
+
+
+/* Item 3: Tab Toggle card Fixed Bills & Saving Goals change color, while keeping soft green active tab */
+.terracotta #commitments-subtab-toggle-card {
+  background-color: #FFB4A5 !important;
+  background: #FFB4A5 !important;
+  border: none !important;
+}
+
+.terracotta #commitments-subtab-toggle-card button:not(.active-tab):not([class*="bg-emerald-500"]) {
+  color: #2D2825 !important;
+}
+
+.terracotta #commitments-subtab-toggle-card button.active-tab,
+.terracotta #commitments-subtab-toggle-card button[class*="bg-emerald-500"] {
+  background-color: #C5ECCC !important; /* Soft sage green under terracotta */
+  background: #C5ECCC !important;
+  color: #2D2825 !important;
+}
+
+/* Commitments Header Toggle Row Container card background changed to #FF8A72 */
+.terracotta #commitments-header-toggle-zone {
+  background-color: #FF8A72 !important;
+  background: #FF8A72 !important;
+  border: none !important;
+  backdrop-filter: none !important;
+  box-shadow: 0 10px 25px -5px rgba(226, 114, 91, 0.05), 0 4px 12px -2px rgba(45, 40, 37, 0.04) !important;
+}
+
+.terracotta #commitments-header-toggle-zone *,
+.terracotta #commitments-header-toggle-zone button {
+  color: #2D2825 !important;
+}
+
+/* Specific pin home tab star button on commitments page */
+.terracotta #commitments-header-toggle-zone button[title*="Pin current page"],
+.terracotta #commitments-header-toggle-zone button[class*="Pin Home Tab"],
+.terracotta #commitments-header-toggle-zone button:has(svg) {
+  background-color: #FFB4A5 !important;
+  border-color: #FFA391 !important;
+  color: #2D2825 !important;
+}
+
+/* AI Coach top bar and bottom bar color change to #FFB4A5 */
+.terracotta #ai-coach-top-bar {
+  background-color: #FFB4A5 !important;
+  background: #FFB4A5 !important;
+  border-bottom: 1px solid #FFDCD5 !important;
+  box-shadow: 0 4px 20px rgba(226, 114, 91, 0.06) !important;
+}
+
+.terracotta #ai-coach-top-bar h3,
+.terracotta #ai-coach-top-bar span,
+.terracotta #ai-coach-top-bar p,
+.terracotta #ai-coach-top-bar div,
+.terracotta #ai-coach-top-bar button {
+  color: #2D2825 !important;
+}
+
+.terracotta #ai-coach-top-bar div[class*="bg-emerald-500/10"] {
+  background-color: rgba(255, 255, 255, 0.25) !important;
+  border-color: rgba(45, 40, 37, 0.1) !important;
+}
+
+.terracotta #ai-coach-top-bar div[class*="bg-emerald-500/10"] svg {
+  color: #2D2825 !important;
+}
+
+.terracotta #ai-coach-bottom-bar {
+  background-color: #FFB4A5 !important;
+  background: #FFB4A5 !important;
+  border-top: 1px solid #FFDCD5 !important;
+  box-shadow: 0 -8px 24px rgba(226, 114, 91, 0.06) !important;
+}
+
+.terracotta #ai-coach-bottom-bar button:not([class*="bg-[#E2725B]"]) {
+  background-color: #ffffff !important;
+  border-color: #FFDCD5 !important;
+  color: #2D2825 !important;
+}
+
+.terracotta #ai-coach-bottom-bar button:not([class*="bg-[#E2725B]"]) svg {
+  color: #2D2825 !important;
+}
+
+.terracotta #ai-coach-bottom-bar input {
+  background-color: #ffffff !important;
+  color: #2D2825 !important;
+  border: 1px solid #FFDCD5 !important;
+}
+
+/* AI coach chat background from white to #F9EFE8 */
+.terracotta #ai-coach-chat-window {
+  background-color: #F9EFE8 !important;
+  background: #F9EFE8 !important;
+}
+
+.terracotta #ai-coach-chat-window div[class*="flex-1 p-6 overflow-y-auto"],
+.terracotta #ai-coach-chat-window div[class*="flex-1"] {
+  background-color: #F9EFE8 !important;
+  background: #F9EFE8 !important;
+}
+
+/* AI scanner card for camera and upload changes to #EBE1DA */
+.terracotta #ai-scanner-camera-btn,
+.terracotta #ai-scanner-upload-btn {
+  background-color: #EBE1DA !important;
+  background: #EBE1DA !important;
+  border: 1px solid #DDCFC4 !important;
+  color: #2D2825 !important;
+  border-radius: 16px !important;
+}
+
+.terracotta #ai-scanner-camera-btn *,
+.terracotta #ai-scanner-upload-btn * {
+  color: #2D2825 !important;
+}
+
+.terracotta #ai-scanner-camera-btn:hover,
+.terracotta #ai-scanner-upload-btn:hover {
+  background-color: #DDCFC4 !important;
+  background: #DDCFC4 !important;
+}
+
+/* Aura Smart tools top bar change color to #FFB4A5 */
+.terracotta #aura-smart-utilities-top-bar {
+  background-color: #FFB4A5 !important;
+  background: #FFB4A5 !important;
+  border-bottom: 1px solid #FFDCD5 !important;
+}
+
+.terracotta #aura-smart-utilities-top-bar * {
+  color: #2D2825 !important;
+}
+
+.terracotta #aura-smart-utilities-top-bar button:not([class*="bg-emerald-500"]) {
+  color: #2D2825 !important;
+  opacity: 0.8;
+}
+
+.terracotta #aura-smart-utilities-top-bar button[class*="bg-emerald-500"] {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  color: #2D2825 !important;
+  border: 1px solid #FFDCD5 !important;
+}
+
+/* Other card In dashboard (Chart, budget vs flow, quick ledger) change to #FFB4A5 */
+.terracotta #dashboard-visual-chart-room,
+.terracotta #dashboard-budget-vs-actual-flow,
+.terracotta #dashboard-quick-ledger-log {
+  background-color: #FFB4A5 !important;
+  background: #FFB4A5 !important;
+  border: none !important;
+  box-shadow: 0 10px 25px -5px rgba(226, 114, 91, 0.05), 0 4px 12px -2px rgba(45, 40, 37, 0.04) !important;
+}
+
+.terracotta #dashboard-visual-chart-room *,
+.terracotta #dashboard-budget-vs-actual-flow *,
+.terracotta #dashboard-quick-ledger-log * {
+  color: #2D2825 !important;
+}
+
+.terracotta #dashboard-visual-chart-room button,
+.terracotta #dashboard-budget-vs-actual-flow button,
+.terracotta #dashboard-quick-ledger-log button {
+  color: #2D2825 !important;
+}
+
+.terracotta #dashboard-quick-ledger-log [class*="listItem"],
+.terracotta #dashboard-quick-ledger-log div[className*="p-3.5"],
+.terracotta #dashboard-quick-ledger-log div[class*="rounded-xl"] {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  border: 1px solid #FFDCD5 !important;
+}
+
+.terracotta #dashboard-quick-ledger-log [class*="listItem"] *,
+.terracotta #dashboard-quick-ledger-log div[className*="p-3.5"] *,
+.terracotta #dashboard-quick-ledger-log div[class*="rounded-xl"] * {
+  color: #2D2825 !important;
+}
+
+.terracotta #dashboard-visual-chart-room div[class*="bg-slate-100"],
+.terracotta #dashboard-budget-vs-actual-flow div[class*="bg-slate-100"],
+.terracotta #dashboard-quick-ledger-log div[class*="bg-[#FCF2EA]"],
+.terracotta #dashboard-quick-ledger-log div[class*="bg-slate-100"] {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  border: 1px solid #FFDCD5 !important;
+  color: #2D2825 !important;
+}
+
+.terracotta #dashboard-visual-chart-room div[class*="bg-slate-100"] *,
+.terracotta #dashboard-budget-vs-actual-flow div[class*="bg-slate-100"] *,
+.terracotta #dashboard-quick-ledger-log div[class*="bg-[#FCF2EA]"] *,
+.terracotta #dashboard-quick-ledger-log div[class*="bg-slate-100"] * {
+  color: #2D2825 !important;
+}
+
+
+/* ========================================== */
+/* NEUBRUTALISM PREMIUM THEME OVERRIDES       */
+/* ========================================== */
+
+.neubrutalism {
+  background-color: #F4F4F4 !important;
+  background-image: none !important;
+  background: #F4F4F4 !important;
+  color: #000000 !important;
+  font-family: "Space Grotesk", sans-serif !important;
+}
+
+/* Ensure backdrop filters and blurs are disabled in Neubrutalism */
+.neubrutalism * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  text-shadow: none !important;
+}
+
+/* Headers & Loud display text */
+.neubrutalism h1,
+.neubrutalism h2,
+.neubrutalism h3,
+.neubrutalism h4,
+.neubrutalism h5,
+.neubrutalism .font-serif {
+  font-family: 'Archivo Narrow', sans-serif !important;
+  text-transform: uppercase !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.05em !important;
+  color: #000000 !important;
+}
+
+/* Stark canvas overrides */
+.neubrutalism body,
+.neubrutalism .bg-\[\#0A0B0E\],
+.neubrutalism .bg-\[\#0a0b0e\],
+.neubrutalism .bg-\[\#0D0F14\],
+.neubrutalism .bg-\[\#0d0f14\],
+.neubrutalism .bg-slate-950,
+.neubrutalism main {
+  background-color: #F4F4F4 !important;
+  background: #F4F4F4 !important;
+}
+
+/* Side navigation, top header, items */
+/* Every standard container / card is stark white or electric colored with 3px black borders, hard shadows, minimal rounding */
+.neubrutalism .bg-\[\#161B22\],
+.neubrutalism .bg-\[\#161b22\],
+.neubrutalism .bg-white,
+.neubrutalism .bg-slate-905\/40,
+.neubrutalism .bg-slate-900,
+.neubrutalism .bg-\[\#161B22\]\/40,
+.neubrutalism .bg-slate-950\/60,
+.neubrutalism .bg-\[\#1A1F2C\],
+.neubrutalism .bg-\[\#0F172A\],
+.neubrutalism .bg-[#161B22],
+.neubrutalism .bg-[#161b22] {
+  background-color: #FFFFFF !important;
+  background: #FFFFFF !important;
+  border: 3px solid #000000 !important;
+  box-shadow: 4px 4px 0px 0px #000000 !important;
+  border-radius: 4px !important;
+  color: #000000 !important;
+  opacity: 1 !important;
+}
+
+/* Solid Stark interactive areas */
+.neubrutalism .bg-slate-50,
+.neubrutalism .bg-slate-100,
+.neubrutalism .bg-slate-800,
+.neubrutalism .bg-slate-850,
+.neubrutalism .bg-white\/70,
+.neubrutalism .bg-slate-50\/60,
+.neubrutalism .bg-\[\#0D0F14\]\/40,
+.neubrutalism .bg-slate-900\/30 {
+  background-color: #FFFFFF !important;
+  border: 3px solid #000000 !important;
+  opacity: 1 !important;
+}
+
+/* Apply 3px black border defaults on border utilities */
+.neubrutalism .border-slate-800,
+.neubrutalism .border-slate-850,
+.neubrutalism .border-slate-705,
+.neubrutalism .border-slate-700,
+.neubrutalism .border-slate-200,
+.neubrutalism .border-slate-200\/55,
+.neubrutalism .border-slate-800\/60,
+.neubrutalism .border-slate-300,
+.neubrutalism .border-slate-150 {
+  border: 3px solid #000000 !important;
+}
+
+/* Sluggish shadows to pure black flat hard styles */
+.neubrutalism .shadow-md,
+.neubrutalism .shadow-lg,
+.neubrutalism .shadow-xl,
+.neubrutalism .shadow-2xl,
+.neubrutalism .shadow-sm {
+  box-shadow: 4px 4px 0px 0px #000000 !important;
+}
+
+/* Primary focus active accent elements */
+.neubrutalism .text-emerald-400,
+.neubrutalism .text-emerald-500,
+.neubrutalism .text-emerald-600,
+.neubrutalism .group-hover\:text-emerald-400:hover,
+.neubrutalism .group-hover\:text-emerald-600:hover {
+  color: #6C5CE7 !important; /* Tertiary Bold Purple as premium accent color */
+}
+
+/* Secondary highlight metrics */
+.neubrutalism .text-indigo-400,
+.neubrutalism .text-indigo-500,
+.neubrutalism .text-indigo-600 {
+  color: #6C5CE7 !important;
+}
+
+.neubrutalism .text-slate-200,
+.neubrutalism .text-slate-300,
+.neubrutalism .text-slate-100,
+.neubrutalism .text-white {
+  color: #000000 !important;
+}
+
+.neubrutalism .text-slate-400,
+.neubrutalism .text-slate-500,
+.neubrutalism .text-slate-450 {
+  color: #333333 !important;
+}
+
+/* Neubrutalist dynamic color highlights for various cards / metrics */
+.neubrutalism .bg-emerald-500,
+.neubrutalism .bg-emerald-600 {
+  background-color: #F8E14B !important; /* Electric Yellow */
+  background: #F8E14B !important;
+  color: #000000 !important;
+}
+
+.neubrutalism .bg-slate-500\/10,
+.neubrutalism .bg-emerald-500\/10,
+.neubrutalism .bg-amber-500\/10 {
+  background-color: #00D2D3 !important; /* Sky Blue */
+  color: #000000 !important;
+}
+
+.neubrutalism .bg-rose-500,
+.neubrutalism .bg-rose-650,
+.neubrutalism .bg-rose-600,
+.neubrutalism .bg-rose-555,
+.neubrutalism .bg-rose-500\/10 {
+  background-color: #FF6B6B !important; /* Coral Red */
+  background: #FF6B6B !important;
+  color: #FFFFFF !important;
+}
+
+.neubrutalism .text-rose-450,
+.neubrutalism .text-rose-500,
+.neubrutalism .text-rose-400 {
+  color: #FF6B6B !important;
+}
+
+/* Button override rules */
+.neubrutalism button:not(.cursor-default) {
+  border: 3px solid #000000 !important;
+  box-shadow: 4px 4px 0px 0px #000000 !important;
+  border-radius: 4px !important;
+  transition: transform 0.05s ease, box-shadow 0.05s ease !important;
+}
+
+.neubrutalism button:not(.cursor-default):active,
+.neubrutalism button:not(.cursor-default).active-tab {
+  transform: translate(4px, 4px) !important;
+  box-shadow: none !important;
+}
+
+/* Form inputs & select overrides */
+.neubrutalism input,
+.neubrutalism select,
+.neubrutalism textarea {
+  background-color: #FFFFFF !important;
+  border: 3px solid #000000 !important;
+  color: #000000 !important;
+  border-radius: 4px !important;
+  opacity: 1 !important;
+}
+
+.neubrutalism input:focus,
+.neubrutalism select:focus,
+.neubrutalism textarea:focus {
+  border-color: #000000 !important;
+  box-shadow: 2px 2px 0px 0px #000000 !important;
+}
+
+/* Category Pill and Inner Remove button resets to support flat capsules */
+.neubrutalism .category-pill {
+  border: 2px solid #000000 !important;
+  box-shadow: none !important;
+  border-radius: 9999px !important;
+  transform: none !important;
+}
+
+.neubrutalism .category-pill button {
+  border: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+  background: transparent !important;
+  padding: 0px !important;
+  margin: 0px !important;
+}
+
+.neubrutalism .category-pill button:active {
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* ========================================== */
+/* COZY PASTEL PIXEL ART THEMING OVERRIDES     */
+/* ========================================== */
+
+.cozy-pixel {
+  background-color: #F8F9FA !important;
+  background-image: none !important;
+  background: #F8F9FA !important;
+  color: #4A4A4A !important;
+  font-family: 'Space Mono', 'Pixelify Sans', monospace !important;
+  image-rendering: pixelated !important;
+}
+
+/* Specific fonts for cozy pixel elements */
+.cozy-pixel * {
+  font-family: 'Space Mono', 'Pixelify Sans', monospace !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  text-shadow: none !important;
+  border-radius: 0px !important; /* Sharp retro look */
+}
+
+/* Disable standard ambient background blur glows while keeping containers visible */
+.cozy-pixel .blur-lg,
+.cozy-pixel .blur-xl,
+.cozy-pixel .blur-md,
+.cozy-pixel .blur-sm,
+.cozy-pixel .blur-xs,
+.cozy-pixel [class*="blur-"]:not([class*="backdrop-"]),
+.cozy-pixel .pointer-events-none[class*="bg-"] {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+.cozy-pixel .backdrop-blur,
+.cozy-pixel [class*="backdrop-blur-"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Body / container overrides */
+.cozy-pixel body,
+.cozy-pixel .bg-\[\#0A0B0E\],
+.cozy-pixel .bg-\[\#0a0b0e\],
+.cozy-pixel .bg-\[\#0D0F14\],
+.cozy-pixel .bg-\[\#0d0f14\],
+.cozy-pixel .bg-slate-950,
+.cozy-pixel main {
+  background-color: #F8F9FA !important;
+  background: #F8F9FA !important;
+}
+
+/* All boxes/dialogues/cards in cozy-pixel should use thin 2px soft charcoal outlines and 3px offset shadow. There are no transparent boxes in cozy-pixel. */
+.cozy-pixel .bg-\[\#161B22\],
+.cozy-pixel .bg-\[\#161b22\],
+.cozy-pixel .bg-white,
+.cozy-pixel .bg-slate-[905]\/40,
+.cozy-pixel .bg-slate-900,
+.cozy-pixel .bg-\[\#161B22\]\/40,
+.cozy-pixel .bg-slate-950\/60,
+.cozy-pixel .bg-\[\#1A1F2C\],
+.cozy-pixel .bg-\[\#0F172A\],
+.cozy-pixel .bg-[#161B22],
+.cozy-pixel .bg-[#161b22],
+.cozy-pixel .bg-[#11141B],
+.cozy-pixel [id*="card"] {
+  background-color: #FFFFFF !important;
+  background: #FFFFFF !important;
+  border: 2px solid #4A4A4A !important;
+  box-shadow: 3px 3px 0px 0px #4A4A4A !important;
+  border-radius: 0px !important;
+  color: #4A4A4A !important;
+  opacity: 1 !important;
+}
+
+/* Solid non-translucent backgrounds for a clean 8-bit aesthetic, removing all glassmorphism */
+.cozy-pixel [class*="bg-"][class*="\/"] {
+  background-color: #FFFFFF !important;
+  background: #FFFFFF !important;
+  opacity: 1 !important;
+}
+
+/* Specific solid color states for key retro badges to preserve meaning and contrast */
+.cozy-pixel [class*="bg-emerald-"][class*="\/"],
+.cozy-pixel [class*="bg-green-"][class*="\/"] {
+  background-color: #BFFFC7 !important;
+  background: #BFFFC7 !important;
+  color: #1B5E20 !important;
+}
+
+.cozy-pixel [class*="bg-rose-"][class*="\/"],
+.cozy-pixel [class*="bg-red-"][class*="\/"] {
+  background-color: #FFD1DC !important;
+  background: #FFD1DC !important;
+  color: #B71C1C !important;
+}
+
+.cozy-pixel [class*="bg-amber-"][class*="\/"],
+.cozy-pixel [class*="bg-yellow-"][class*="\/"] {
+  background-color: #FFF9C4 !important;
+  background: #FFF9C4 !important;
+  color: #E65100 !important;
+}
+
+.cozy-pixel [class*="bg-indigo-"][class*="\/"],
+.cozy-pixel [class*="bg-violet-"][class*="\/"],
+.cozy-pixel [class*="bg-purple-"][class*="\/"] {
+  background-color: #EBE0FF !important;
+  background: #EBE0FF !important;
+  color: #4A148C !important;
+}
+
+/* Apply 2px Charcoal border defaults ONLY on top-level outer borders, not inside nested components */
+.cozy-pixel .border-slate-800,
+.cozy-pixel .border-slate-850,
+.cozy-pixel .border-slate-705,
+.cozy-pixel .border-slate-700,
+.cozy-pixel .border-slate-205,
+.cozy-pixel .border-slate-200,
+.cozy-pixel .border-slate-200\/55,
+.cozy-pixel .border-slate-800\/60,
+.cozy-pixel .border-slate-300,
+.cozy-pixel .border-slate-150 {
+  border: 2px solid #4A4A4A !important;
+}
+
+/* Maintain thin grey/black outlines for nested containers inside cards to help users organize information clearly */
+.cozy-pixel [class*="border-2"] .border-2:not(input):not(select):not(textarea):not(button):not([type="checkbox"]):not(.pixel-btn):not(.btn-primary),
+.cozy-pixel [class*="border"] .border:not(input):not(select):not(textarea):not(button):not([type="checkbox"]):not(.pixel-btn):not(.btn-primary),
+.cozy-pixel [class*="border"] [class*="border-"]:not(input):not(select):not(textarea):not(button):not([type="checkbox"]):not(.pixel-btn):not(.btn-primary),
+.cozy-pixel [class*="bg-white"] .border:not(input):not(select):not(textarea):not(button):not([type="checkbox"]):not(.pixel-btn):not(.btn-primary),
+.cozy-pixel [class*="bg-white"] [class*="border-"]:not(input):not(select):not(textarea):not(button):not([type="checkbox"]):not(.pixel-btn):not(.btn-primary),
+.cozy-pixel [id*="card"] .border:not(input):not(select):not(textarea):not(button):not([type="checkbox"]):not(.pixel-btn):not(.btn-primary),
+.cozy-pixel [id*="card"] [class*="border-"]:not(input):not(select):not(textarea):not(button):not([type="checkbox"]):not(.pixel-btn):not(.btn-primary),
+.cozy-pixel [id*="card"] .border-2:not(input):not(select):not(textarea):not(button):not([type="checkbox"]):not(.pixel-btn):not(.btn-primary),
+.cozy-pixel [class*="border"] [class*="bg-slate-"]:not(input):not(select):not(textarea):not(button):not([type="checkbox"]):not(.pixel-btn):not(.btn-primary),
+.cozy-pixel [class*="border"] [class*="bg-emerald-"]:not(input):not(select):not(textarea):not(button):not([type="checkbox"]):not(.pixel-btn):not(.btn-primary),
+.cozy-pixel [class*="border"] [class*="bg-rose-"]:not(input):not(select):not(textarea):not(button):not([type="checkbox"]):not(.pixel-btn):not(.btn-primary),
+.cozy-pixel [class*="border"] [class*="bg-amber-"]:not(input):not(select):not(textarea):not(button):not([type="checkbox"]):not(.pixel-btn):not(.btn-primary) {
+  border: 1px solid rgba(74, 74, 74, 0.25) !important;
+  border-width: 1px !important;
+  box-shadow: none !important;
+}
+
+/* Ensure secondary nested sub-components inside a card do not inherit shadow clutter while preserving button shadows */
+.cozy-pixel [class*="border"] *:not(button):not(.pixel-btn):not(.btn-primary):not([type="submit"]):not(.active-tab),
+.cozy-pixel [id*="card"] *:not(button):not(.pixel-btn):not(.btn-primary):not([type="submit"]):not(.active-tab),
+.cozy-pixel [class*="shadow"] *:not(button):not(.pixel-btn):not(.btn-primary):not([type="submit"]):not(.active-tab) {
+  box-shadow: none !important;
+}
+
+/* Thin divisions inside card components as requested: "if you need to separate them, you can add very thin line, but not thick." */
+.cozy-pixel .border-t,
+.cozy-pixel .border-b,
+.cozy-pixel .border-l,
+.cozy-pixel .border-r,
+.cozy-pixel .divide-y > * {
+  border-color: rgba(74, 74, 74, 0.15) !important;
+  border-style: solid !important;
+}
+.cozy-pixel .border-t { border-top-width: 1px !important; }
+.cozy-pixel .border-b { border-bottom-width: 1px !important; }
+.cozy-pixel .border-l { border-left-width: 1px !important; }
+.cozy-pixel .border-r { border-right-width: 1px !important; }
+
+/* Keep global utility shadows to flat 3px offset for top-level boxes only */
+.cozy-pixel .shadow-md,
+.cozy-pixel .shadow-lg,
+.cozy-pixel .shadow-xl,
+.cozy-pixel .shadow-2xl,
+.cozy-pixel .shadow-sm {
+  box-shadow: 3px 3px 0px 0px #4A4A4A !important;
+}
+
+/* Cozy pixel text colors and states with high contrast */
+.cozy-pixel .text-slate-200,
+.cozy-pixel .text-slate-300,
+.cozy-pixel .text-slate-100,
+.cozy-pixel .text-white {
+  color: #4A4A4A !important;
+}
+
+.cozy-pixel .text-slate-400,
+.cozy-pixel .text-slate-500,
+.cozy-pixel .text-slate-450 {
+  color: #6C6C6C !important;
+}
+
+/* Guideline 1 & 4: Simplify the button, keep non-essential/utility/icon/sidebar buttons clean of border clutter */
+/* Only primary action or explicit submit/pixel buttons get borders. Icons, sidebar buttons, and utility pills remain clean & flat. */
+.cozy-pixel button.pixel-btn,
+.cozy-pixel button[type="submit"],
+.cozy-pixel button.btn-primary,
+.cozy-pixel button.btn-cta,
+.cozy-pixel .pixel-btn-action {
+  border: 2px solid #4A4A4A !important;
+  box-shadow: 2px 2px 0px 0px #4A4A4A !important;
+  border-radius: 0px !important;
+  background-color: #FFD1DC !important; /* Elegant Pastel Pink base */
+  color: #4A4A4A !important;
+  font-weight: bold !important;
+  transition: transform 0.05s ease, box-shadow 0.05s ease !important;
+}
+
+.cozy-pixel button.pixel-btn:hover,
+.cozy-pixel button[type="submit"]:hover,
+.cozy-pixel button.btn-primary:hover {
+  background-color: #FFB7C5 !important;
+}
+
+.cozy-pixel button.pixel-btn:active,
+.cozy-pixel button[type="submit"]:active,
+.cozy-pixel button.btn-primary:active {
+  transform: translate(1.5px, 1.5px) !important;
+  box-shadow: none !important;
+}
+
+/* Unbordered sub-buttons/icon buttons, modal closes and dropdown widgets in cozy-pixel style now have elegant thin borders for clarity */
+.cozy-pixel button:not(.pixel-btn):not([type="submit"]):not(.btn-primary):not(.btn-cta):not(.pixel-btn-action):not(.active-tab-purple),
+.cozy-pixel button.border-0 {
+  border: 1px solid #4A4A4A !important;
+  box-shadow: 1px 1px 0px 0px #4A4A4A !important;
+  border-radius: 0px !important;
+  background-color: #FFFFFF !important;
+  background: #FFFFFF !important;
+  color: #4A4A4A !important;
+  transform: none !important;
+}
+
+.cozy-pixel button:not(.pixel-btn):not([type="submit"]):not(.btn-primary):not(.btn-cta):not(.pixel-btn-action):not(.active-tab-purple):hover {
+  background-color: #F8F9FA !important;
+}
+
+.cozy-pixel .bg-transparent {
+  background-color: transparent !important;
+  background: transparent !important;
+}
+
+/* Active chosen Toggle buttons / Active status selectors display well with custom colors so user knows what's selected */
+.cozy-pixel button.active-tab,
+.cozy-pixel button[class*="active"],
+.cozy-pixel button.bg-emerald-600,
+.cozy-pixel button.bg-emerald-500 {
+  background-color: #BFFFC7 !important; /* Pastel Mint Green indicates active state on toggles */
+  color: #4A4A4A !important;
+  font-weight: 900 !important;
+  border: 2px solid #4A4A4A !important;
+  box-shadow: none !important;
+}
+
+/* Absolute solid overrides for input elements, with zero opacity effects */
+.cozy-pixel input,
+.cozy-pixel select,
+.cozy-pixel textarea {
+  background-color: #FFFFFF !important;
+  background: #FFFFFF !important;
+  border: 2px solid #4A4A4A !important;
+  color: #4A4A4A !important;
+  border-radius: 0px !important;
+  opacity: 1 !important;
+}
+
+.cozy-pixel input:focus,
+.cozy-pixel select:focus,
+.cozy-pixel textarea:focus {
+  border-color: #4A4A4A !important;
+  box-shadow: 1.5px 1.5px 0px 0px #4A4A4A !important;
+}
+
+/* Category Pill support for Cozy Pixel */
+.cozy-pixel .category-pill {
+  border: 1px solid rgba(74, 74, 74, 0.2) !important;
+  box-shadow: none !important;
+  border-radius: 0px !important;
+  transform: none !important;
+}
+
+.cozy-pixel .category-pill button {
+  border: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+  background: transparent !important;
+  padding: 0px !important;
+  margin: 0px !important;
+}
+
+
+/* ========================================== */
+/* NIGHT PASTEL (MIDNIGHT JOURNEY) THEME      */
+/* ========================================== */
+
+.midnight-pastel {
+  background-color: #050508 !important; /* True pitch black sky background value */
+  background-image: 
+    radial-gradient(circle, rgba(108, 92, 231, 0.25) 1px, transparent 1px),
+    radial-gradient(circle, rgba(114, 225, 209, 0.2) 1.5px, transparent 1.5px) !important;
+  background-size: 16px 16px, 24px 24px !important;
+  background-position: 0 0, 8px 12px !important;
+  background-attachment: fixed !important;
+  color: #FFF8FC !important; /* Lilac high-contrast off-white body text */
+  font-family: "Space Grotesk", sans-serif !important;
+  image-rendering: pixelated !important;
+}
+
+/* Force Space Grotesk / monospace typography pairings for a structured retro vibe */
+.midnight-pastel * {
+  font-family: "Space Grotesk", sans-serif !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  text-shadow: none !important;
+}
+
+/* Headline titles and specific monospace elements */
+.midnight-pastel h1,
+.midnight-pastel h2,
+.midnight-pastel h3,
+.midnight-pastel h4,
+.midnight-pastel h5,
+.midnight-pastel .font-mono,
+.midnight-pastel .font-black {
+  font-family: "Space Grotesk", "Archivo Narrow", monospace !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+}
+
+/* Refuse neon fluid blurs or un-pixelated graphics */
+.midnight-pastel .blur-lg,
+.midnight-pastel .blur-xl,
+.midnight-pastel .blur-md,
+.midnight-pastel .blur-sm,
+.midnight-pastel .blur-xs,
+.midnight-pastel [class*="blur-"]:not([class*="backdrop-"]),
+.midnight-pastel .pointer-events-none[class*="bg-"] {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+.midnight-pastel .backdrop-blur,
+.midnight-pastel [class*="backdrop-blur-"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Overwrite backgrounds for outer body layout wrappers */
+.midnight-pastel body,
+.midnight-pastel .bg-\[\#0A0B0E\],
+.midnight-pastel .bg-\[\#0a0b0e\],
+.midnight-pastel .bg-\[\#0D0F14\],
+.midnight-pastel .bg-\[\#0d0f14\],
+.midnight-pastel .bg-slate-[950],
+.midnight-pastel main {
+  background-color: #050508 !important; /* Pitch Dark sky */
+  background-image: 
+    radial-gradient(circle, rgba(108, 92, 231, 0.25) 1px, transparent 1px),
+    radial-gradient(circle, rgba(114, 225, 209, 0.2) 1.5px, transparent 1.5px) !important;
+  background-size: 16px 16px, 24px 24px !important;
+  background-position: 0 0, 8px 12px !important;
+  background-attachment: fixed !important;
+}
+
+/* Header, top sticky bar, PWA footer bar */
+.midnight-pastel header,
+.midnight-pastel #app-main-content header,
+.midnight-pastel .sticky {
+  background-color: #111014 !important; /* Solid black header */
+  border-bottom: 3px solid #2B263B !important;
+}
+
+/* Sidebar navigation area in deep dark navy indigo */
+.midnight-pastel #app-sidebar,
+.midnight-pastel nav {
+  background-color: #111014 !important;
+  border-right: 3px solid #2B263B !important;
+}
+
+/* Surface containers (Cards, Loot Drops, Chat boxes) in solid deep starry purple */
+.midnight-pastel .bg-\[\#161B22\],
+.midnight-pastel .bg-\[\#161b22\],
+.midnight-pastel .bg-white,
+.midnight-pastel .bg-slate-[905]\/40,
+.midnight-pastel .bg-slate-900,
+.midnight-pastel .bg-\[\#161B22\]\/40,
+.midnight-pastel .bg-slate-950\/60,
+.midnight-pastel .bg-\[\#1A1F2C\],
+.midnight-pastel .bg-\[\#0F172A\],
+.midnight-pastel .bg-[#161B22],
+.midnight-pastel .bg-[#161b22],
+.midnight-pastel .bg-[#11141B],
+.midnight-pastel [id*="card"],
+.midnight-pastel .card-bg,
+.midnight-pastel .shadow-xl {
+  background-color: #14121A !important; /* Solid dark charcoal card */
+  background: #14121A !important;
+  border: 3px solid #2B263B !important; /* Chunky 3px Indigo border */
+  box-shadow: 4px 4px 0px 0px rgba(108, 92, 231, 0.5) !important; /* Purple glow offset */
+  border-radius: 0px !important; /* Stepped corners */
+  color: #FFF8FC !important;
+  opacity: 1 !important;
+}
+
+/* Remove gradient background opacities completely and enforce opaque boxes */
+.midnight-pastel [class*="bg-"][class*="\/"] {
+  background-color: #14121A !important;
+  background: #14121A !important;
+  opacity: 1 !important;
+}
+
+/* Support specific tailwind background states to preserve deep card look */
+.midnight-pastel .bg-slate-50,
+.midnight-pastel .bg-slate-100,
+.midnight-pastel .bg-slate-200,
+.midnight-pastel .bg-slate-350,
+.midnight-pastel .bg-slate-800,
+.midnight-pastel .bg-slate-900,
+.midnight-pastel .bg-[#0a0b0e],
+.midnight-pastel .bg-[#11141B],
+.midnight-pastel .bg-[#161B22],
+.midnight-pastel .bg-[#1A1F2C],
+.midnight-pastel .bg-white\/5,
+.midnight-pastel .bg-black\/20,
+.midnight-pastel .bg-white\/10,
+.midnight-pastel .bg-black\/40 {
+  background-color: #14121A !important;
+  background: #14121A !important;
+  opacity: 1 !important;
+}
+
+/* Solid clear borders inside cards with nice thin lines */
+.midnight-pastel .border-t,
+.midnight-pastel .border-b,
+.midnight-pastel .border-l,
+.midnight-pastel .border-r,
+.midnight-pastel .divide-y > * {
+  border-color: rgba(108, 92, 231, 0.35) !important;
+  border-style: solid !important;
+}
+.midnight-pastel .border-t { border-top-width: 1px !important; }
+.midnight-pastel .border-b { border-bottom-width: 1px !important; }
+.midnight-pastel .border-l { border-left-width: 1px !important; }
+.midnight-pastel .border-r { border-right-width: 1px !important; }
+
+/* Global utility shadows matching dither glows */
+.midnight-pastel .shadow-md,
+.midnight-pastel .shadow-lg,
+.midnight-pastel .shadow-sm,
+.midnight-pastel .shadow-2xl {
+  box-shadow: 4px 4px 0px 0px rgba(114, 225, 209, 0.4) !important; /* Teal Glow Shadow */
+}
+
+/* Color palettes overrides for text to achieve high contrast off-white and elegant layout hierarchy */
+.midnight-pastel .text-slate-[900],
+.midnight-pastel .text-slate-[800],
+.midnight-pastel .text-slate-[750],
+.midnight-pastel .text-slate-900,
+.midnight-pastel .text-slate-800,
+.midnight-pastel .text-slate-705,
+.midnight-pastel .text-slate-600,
+.midnight-pastel .text-slate-500,
+.midnight-pastel .text-slate-400,
+.midnight-pastel .text-slate-300,
+.midnight-pastel .text-slate-205,
+.midnight-pastel .text-slate-100,
+.midnight-pastel .text-black,
+.midnight-pastel .text-white {
+  color: #FFF8FC !important; /* Pure crispy silver lilac text */
+}
+
+/* Muted secondary and meta texts */
+.midnight-pastel .text-slate-450,
+.midnight-pastel .text-slate-550,
+.midnight-pastel .text-slate-650 {
+  color: #A8A3B5 !important; /* High contrast moonlit silver */
+}
+
+/* Dynamic glow elements for Purple, Teal and Gold accents (extreme readability) */
+.midnight-pastel .text-emerald-400,
+.midnight-pastel .text-emerald-500,
+.midnight-pastel .text-emerald-600,
+.midnight-pastel .text-teal-400,
+.midnight-pastel .text-teal-504,
+.midnight-pastel .text-teal-500 {
+  color: #72E1D1 !important; /* Vibrant teal */
+}
+
+.midnight-pastel .text-indigo-400,
+.midnight-pastel .text-indigo-500,
+.midnight-pastel .text-indigo-650,
+.midnight-pastel .text-purple-400,
+.midnight-pastel .text-purple-500 {
+  color: #9C8CFF !important; /* Starry light violet */
+}
+
+.midnight-pastel .text-amber-400,
+.midnight-pastel .text-amber-500,
+.midnight-pastel .text-amber-600,
+.midnight-pastel .text-yellow-400,
+.midnight-pastel .text-yellow-501,
+.midnight-pastel .text-yellow-500 {
+  color: #FDE68A !important; /* Soft magic gold */
+}
+
+/* Specific HP Loss labels / expense indications match visual guide loss colors */
+.midnight-pastel .text-rose-400,
+.midnight-pastel .text-rose-500,
+.midnight-pastel .text-rose-600,
+.midnight-pastel .text-red-400,
+.midnight-pastel .text-red-500 {
+  color: #FF7B7B !important; /* High contrast soft starry crimson */
+}
+
+/* Stat progress bars (HP / life / MP RPG meters) with pixel borders */
+.midnight-pastel .bg-emerald-500,
+.midnight-pastel .bg-emerald-650,
+.midnight-pastel .bg-teal-500,
+.midnight-pastel .bg-teal-600 {
+  background-color: #6C5CE7 !important; /* HP/Budget health is starry purple in quest card */
+  background: linear-gradient(90deg, #513DBD 0%, #6C5CE7 100%) !important;
+  border: 1px solid #2B263B !important;
+  border-radius: 0px !important;
+}
+
+.midnight-pastel .bg-purple-600,
+.midnight-pastel .bg-purple-550,
+.midnight-pastel .bg-indigo-600,
+.midnight-pastel .bg-indigo-500 {
+  background-color: #72E1D1 !important; /* Savings magic/mana meter is teal */
+  background: linear-gradient(90deg, #51CDBB 0%, #72E1D1 100%) !important;
+  border: 1px solid #2B263B !important;
+  border-radius: 0px !important;
+}
+
+.midnight-pastel .bg-amber-500,
+.midnight-pastel .bg-amber-600,
+.midnight-pastel .bg-yellow-500 {
+  background-color: #FDE68A !important; /* Gold metric handles */
+  border: 1px solid #2B263B !important;
+  border-radius: 0px !important;
+}
+
+/* Primary buttons in midnight pastel */
+.midnight-pastel button.pixel-btn,
+.midnight-pastel button[type="submit"],
+.midnight-pastel button.btn-primary,
+.midnight-pastel button.btn-cta,
+.midnight-pastel button.bg-emerald-500,
+.midnight-pastel button.bg-emerald-600,
+.midnight-pastel .pixel-btn-action {
+  border: 3px solid #2B263B !important;
+  box-shadow: 3px 3px 0px 0px #72E1D1 !important; /* Glowing teal offset shadow */
+  border-radius: 0px !important;
+  background-color: #6C5CE7 !important; /* Space purple */
+  background: #6C5CE7 !important;
+  color: #FFFFFF !important;
+  font-weight: bold !important;
+  transition: transform 0.05s ease, box-shadow 0.05s ease !important;
+}
+
+.midnight-pastel button.pixel-btn:hover,
+.midnight-pastel button[type="submit"]:hover,
+.midnight-pastel button.btn-primary:hover,
+.midnight-pastel button.bg-emerald-500:hover,
+.midnight-pastel button.bg-emerald-600:hover {
+  background-color: #5647C3 !important;
+  background: #5647C3 !important;
+  box-shadow: 1.5px 1.5px 0px 0px #72E1D1 !important;
+}
+
+.midnight-pastel button.pixel-btn:active,
+.midnight-pastel button[type="submit"]:active,
+.midnight-pastel button.btn-primary:active,
+.midnight-pastel button.bg-emerald-500:active {
+  transform: translate(1.5px, 1.5px) !important;
+  box-shadow: none !important;
+}
+
+/* Secondary normal buttons */
+.midnight-pastel button:not(.pixel-btn):not([type="submit"]):not(.btn-primary):not(.btn-cta):not(.pixel-btn-action):not(.active-tab-purple),
+.midnight-pastel button.border-0 {
+  border: 1px solid #2B263B !important;
+  box-shadow: 1.5px 1.5px 0px 0px #6C5CE7 !important;
+  border-radius: 0px !important;
+  background-color: #14121A !important;
+  background: #14121A !important;
+  color: #FFF8FC !important;
+  transform: none !important;
+}
+
+.midnight-pastel button:not(.pixel-btn):not([type="submit"]):not(.btn-primary):not(.btn-cta):not(.pixel-btn-action):not(.active-tab-purple):hover {
+  background-color: #211D2B !important;
+  background: #211D2B !important;
+}
+
+.midnight-pastel .bg-transparent {
+  background-color: transparent !important;
+  background: transparent !important;
+}
+
+/* Active buttons and tabs */
+.midnight-pastel button.active-tab,
+.midnight-pastel button[class*="active"],
+.midnight-pastel button[class*="bg-emerald-600"].active-tab,
+.midnight-pastel button[class*="text-purple-600"] {
+  background-color: #6C5CE7 !important;
+  color: #FFFFFF !important;
+  font-weight: 950 !important;
+  border: 2px solid #72E1D1 !important;
+  box-shadow: none !important;
+}
+
+/* Inputs and text fields */
+.midnight-pastel input,
+.midnight-pastel select,
+.midnight-pastel textarea {
+  background-color: #111014 !important; /* Completely solid fields */
+  background: #111014 !important;
+  border: 2px solid #2B263B !important;
+  color: #FFF8FC !important;
+  border-radius: 0px !important;
+  opacity: 1 !important;
+}
+
+.midnight-pastel input:focus,
+.midnight-pastel select:focus,
+.midnight-pastel textarea:focus {
+  border-color: #72E1D1 !important;
+  box-shadow: 2px 2px 0px 0px #6C5CE7 !important;
+}
+
+.midnight-pastel .category-pill {
+  border: 1px solid #2B263B !important;
+  box-shadow: none !important;
+  border-radius: 0px !important;
+  background-color: #14121A !important;
+  color: #FFF8FC !important;
+}
+
+.midnight-pastel .category-pill button {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0px !important;
+  margin: 0px !important;
+}
+
+/* ========================================== */
+/* VIVID LEDGER PREMIUM PREMIUM THEME OVERRIDES */
+/* ========================================== */
+
+.vivid-ledger {
+  background-color: #f9f8f3 !important;
+  background-image: none !important;
+  background: #f9f8f3 !important;
+  color: #111827 !important;
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif !important;
+}
+
+/* Ensure font families and typography bounds are strictly matched */
+.vivid-ledger * {
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif !important;
+}
+
+/* Headings & Display Typography */
+.vivid-ledger h1, 
+.vivid-ledger h2, 
+.vivid-ledger h3, 
+.vivid-ledger h4, 
+.vivid-ledger h5, 
+.vivid-ledger [class*="font-black"] {
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif !important;
+  color: #111827 !important;
+  font-weight: 800 !important;
+}
+
+/* Base Body Containers & Outer Screens */
+.vivid-ledger body,
+.vivid-ledger .bg-\[\#0A0B0E\],
+.vivid-ledger .bg-\[\#0a0b0e\],
+.vivid-ledger .bg-\[\#0D0F14\],
+.vivid-ledger .bg-\[\#0d0f14\],
+.vivid-ledger .bg-slate-[905],
+.vivid-ledger .bg-slate-950,
+.vivid-ledger .bg-\[\#020408\],
+.vivid-ledger .bg-\[\#11141B\]\/95,
+.vivid-ledger main {
+  background: #f9f8f3 !important;
+  background-color: #f9f8f3 !important;
+  color: #111827 !important;
+  backdrop-filter: none !important;
+}
+
+/* Solid high-contrast white plates with fine indigo boundaries */
+.vivid-ledger .bg-\[\#161B22\],
+.vivid-ledger .bg-\[\#161b22\],
+.vivid-ledger .bg-white,
+.vivid-ledger .bg-slate-[905]\/40,
+.vivid-ledger .bg-slate-900,
+.vivid-ledger .bg-slate-900\/60,
+.vivid-ledger .bg-slate-900\/40,
+.vivid-ledger .bg-\[\#161B22\]\/40 {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(99, 102, 241, 0.16) !important;
+  box-shadow: 0 10px 30px -5px rgba(99, 102, 241, 0.05) !important;
+  border-radius: 20px !important;
+  opacity: 1 !important;
+  color: #111827 !important;
+  backdrop-filter: none !important;
+}
+
+/* Rounded configurations according to ROUND_EIGHT standard */
+.vivid-ledger .rounded-xl {
+  border-radius: 12px !important;
+}
+.vivid-ledger .rounded-2xl {
+  border-radius: 16px !important;
+}
+.vivid-ledger .rounded-3xl {
+  border-radius: 24px !important;
+}
+
+/* Sub-containers & panels (no light circle or transparency) */
+.vivid-ledger .bg-slate-50,
+.vivid-ledger .bg-slate-100,
+.vivid-ledger .bg-slate-800,
+.vivid-ledger .bg-slate-850,
+.vivid-ledger .bg-\[\#0d0f14\]\/95,
+.vivid-ledger .bg-white\/70,
+.vivid-ledger .bg-slate-50\/60,
+.vivid-ledger .bg-\[\#0D0F14\]\/40,
+.vivid-ledger .bg-slate-900\/30 {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(99, 102, 241, 0.16) !important;
+  opacity: 1 !important;
+  backdrop-filter: none !important;
+}
+
+/* Borders overrides */
+.vivid-ledger .border-slate-800,
+.vivid-ledger .border-slate-850,
+.vivid-ledger .border-slate-700,
+.vivid-ledger .border-slate-205,
+.vivid-ledger .border-slate-200,
+.vivid-ledger .border-slate-150 {
+  border-color: rgba(99, 102, 241, 0.16) !important;
+}
+
+/* Correct text colors */
+.vivid-ledger .text-slate-200,
+.vivid-ledger .text-slate-100,
+.vivid-ledger .text-slate-300,
+.vivid-ledger .text-slate-50,
+.vivid-ledger .text-white,
+.vivid-ledger .text-slate-350,
+.vivid-ledger .text-slate-800,
+.vivid-ledger .text-slate-900 {
+  color: #111827 !important;
+}
+
+.vivid-ledger .text-slate-400,
+.vivid-ledger .text-slate-500,
+.vivid-ledger .text-slate-450 {
+  color: #4b5563 !important;
+}
+
+.vivid-ledger .text-emerald-400,
+.vivid-ledger .text-emerald-505,
+.vivid-ledger .text-emerald-500,
+.vivid-ledger .text-emerald-550,
+.vivid-ledger .text-emerald-600 {
+  color: #15803d !important; /* Perfect high-contrast finance emerald green */
+}
+
+.vivid-ledger .text-[#BEF264],
+.vivid-ledger .text-[#bef264] {
+  color: #15803d !important; /* Ensure bright lime text is replaced with readable deep green */
+}
+
+.vivid-ledger .text-rose-400,
+.vivid-ledger .text-rose-500,
+.vivid-ledger .text-rose-600 {
+  color: #b91c1c !important; /* Perfect high-contrast warning rose red */
+}
+
+/* Lime Success elements */
+.vivid-ledger .bg-emerald-505,
+.vivid-ledger .bg-emerald-500,
+.vivid-ledger .bg-emerald-550,
+.vivid-ledger .bg-emerald-601,
+.vivid-ledger .bg-emerald-600 {
+  background-color: #bef264 !important;
+  background: #bef264 !important;
+  color: #111827 !important;
+  border-radius: 12px !important;
+  border: none !important;
+  font-weight: 700 !important;
+}
+
+.vivid-ledger .hover\:bg-emerald-600:hover,
+.vivid-ledger .hover\:bg-emerald-500:hover {
+  background-color: #a3e635 !important;
+  background: #a3e635 !important;
+}
+
+/* Attention / Amber goal moments */
+.vivid-ledger .bg-amber-500,
+.vivid-ledger .bg-amber-600,
+.vivid-ledger .bg-amber-500/10 {
+  background-color: #fbbf24 !important;
+  background: #fbbf24 !important;
+  color: #111827 !important;
+}
+
+/* Primary actions is Indigo */
+.vivid-ledger button.pixel-btn,
+.vivid-ledger button[type="submit"],
+.vivid-ledger button.btn-primary,
+.vivid-ledger button.btn-cta,
+.vivid-ledger .pixel-btn-action,
+.vivid-ledger button.bg-[#6C5CE7],
+.vivid-ledger button.bg-emerald-600 {
+  background-color: #6366f1 !important;
+  background: #6366f1 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  border-radius: 12px !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Hover for primary buttons */
+.vivid-ledger button.pixel-btn:hover,
+.vivid-ledger button[type="submit"]:hover,
+.vivid-ledger button.btn-primary:hover,
+.vivid-ledger button.btn-cta:hover,
+.vivid-ledger button.bg-[#6C5CE7]:hover,
+.vivid-ledger button.bg-emerald-600:hover {
+  background-color: #4f46e5 !important;
+  background: #4f46e5 !important;
+}
+
+/* Active chosen Toggle buttons */
+.vivid-ledger button.active-tab,
+.vivid-ledger button[class*="active"] {
+  background-color: #6366f1 !important;
+  color: #ffffff !important;
+  font-weight: bold !important;
+  border: 1px solid #bef264 !important;
+}
+
+/* Inputs, drop-downs styled cleanly for Vivid Ledger */
+.vivid-ledger input,
+.vivid-ledger select,
+.vivid-ledger textarea {
+  background-color: #ffffff !important;
+  border: 1px solid rgba(99, 102, 241, 0.2) !important;
+  color: #111827 !important;
+  border-radius: 12px !important;
+  opacity: 1 !important;
+}
+
+.vivid-ledger input:focus,
+.vivid-ledger select:focus,
+.vivid-ledger textarea:focus {
+  border-color: #6366f1 !important;
+  box-shadow: none !important;
+}
+
+.vivid-ledger .text-\[\#0A0B0E\] {
+  color: #111827 !important;
+}
+
+.vivid-ledger .bg-amber-500\/10 {
+  background-color: #fef3c7 !important;
+  color: #d97706 !important;
+}
+.vivid-ledger .bg-emerald-500\/10 {
+  background-color: #ecfccb !important;
+  color: #4d7c0f !important;
+}
+
+/* ==================================================== */
+/* THEME VIVID LEDGER: SPECIFIC USER CUSTOM REQ TUNINGS */
+/* ==================================================== */
+
+/* 1. Global Box Shadow Elimination (No shadow on any element) */
+.vivid-ledger,
+.vivid-ledger * {
+  box-shadow: none !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+
+/* 2. Change color of 4 titles cards in dashboard with: #bef264, #4648d4, #7c3aed, #fea619 */
+.vivid-ledger #dashboard-income-card {
+  background: #bef264 !important;
+  background-color: #bef264 !important;
+  border: 1px solid rgba(17, 24, 39, 0.15) !important;
+  color: #111827 !important;
+}
+.vivid-ledger #dashboard-income-card p,
+.vivid-ledger #dashboard-income-card span,
+.vivid-ledger #dashboard-income-card div,
+.vivid-ledger #dashboard-income-card button {
+  color: #111827 !important;
+}
+.vivid-ledger #dashboard-income-card button {
+  background-color: rgba(255, 255, 255, 0.45) !important;
+  border: 1px solid rgba(17, 24, 39, 0.2) !important;
+}
+
+.vivid-ledger #dashboard-commitments-card {
+  background: #4648d4 !important;
+  background-color: #4648d4 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+}
+.vivid-ledger #dashboard-commitments-card p,
+.vivid-ledger #dashboard-commitments-card span,
+.vivid-ledger #dashboard-commitments-card div,
+.vivid-ledger #dashboard-commitments-card svg {
+  color: #ffffff !important;
+}
+
+.vivid-ledger #dashboard-disposable-card {
+  background: #7c3aed !important;
+  background-color: #7c3aed !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+}
+.vivid-ledger #dashboard-disposable-card p,
+.vivid-ledger #dashboard-disposable-card span,
+.vivid-ledger #dashboard-disposable-card div,
+.vivid-ledger #dashboard-disposable-card svg {
+  color: #ffffff !important;
+}
+
+.vivid-ledger #dashboard-logged-card {
+  background: #fea619 !important;
+  background-color: #fea619 !important;
+  border: 1px solid rgba(17, 24, 39, 0.15) !important;
+  color: #111827 !important;
+}
+.vivid-ledger #dashboard-logged-card p,
+.vivid-ledger #dashboard-logged-card span,
+.vivid-ledger #dashboard-logged-card div,
+.vivid-ledger #dashboard-logged-card button,
+.vivid-ledger #dashboard-logged-card svg {
+  color: #111827 !important;
+}
+
+/* Icons background box adjustments inside the 4 cards */
+.vivid-ledger #dashboard-income-card div[class*="bg-emerald-500"],
+.vivid-ledger #dashboard-logged-card div[class*="bg-amber-500"],
+.vivid-ledger #dashboard-logged-card div[class*="bg-emerald-500"] {
+  background-color: rgba(17, 24, 39, 0.08) !important;
+  border: 1px solid rgba(17, 24, 39, 0.1) !important;
+}
+.vivid-ledger #dashboard-commitments-card div[class*="bg-rose-500"],
+.vivid-ledger #dashboard-disposable-card div[class*="bg-emerald-500"],
+.vivid-ledger #dashboard-disposable-card div[class*="bg-rose-500"] {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+}
+
+/* 3. AI Scanner panel overrides (Turn all dark panels/elements into high contrast clean light plates) */
+.vivid-ledger .bg-\[\#161B22\],
+.vivid-ledger div[class*="bg-[#161B22]"] {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(99, 102, 241, 0.16) !important;
+  color: #111827 !important;
+}
+
+/* Fix text colors inside the preview card headers so they are readable dark slate */
+.vivid-ledger div[class*="bg-[#161B22]"] h2,
+.vivid-ledger div[class*="bg-[#161B22]"] h3,
+.vivid-ledger div[class*="bg-[#161B22]"] h4,
+.vivid-ledger div[class*="bg-[#161B22]"] p:not(.text-slate-500),
+.vivid-ledger div[class*="bg-[#161B22]"] span {
+  color: #0f172a !important;
+}
+
+/* Label for Upload Option select block */
+.vivid-ledger label[class*="bg-slate-900"],
+.vivid-ledger .bg-slate-900 {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  border-color: rgba(99, 102, 241, 0.16) !important;
+  color: #111827 !important;
+}
+
+/* Adjust colors inside file upload label */
+.vivid-ledger label[class*="bg-slate-900"] *,
+.vivid-ledger label[class*="bg-slate-900"] span,
+.vivid-ledger label[class*="bg-slate-900"] div {
+  color: #111827 !important;
+}
+
+/* Individual Staging Previews Log Row - Light theme support */
+.vivid-ledger .bg-slate-900\/60,
+.vivid-ledger div[class*="bg-slate-900/60"] {
+  background-color: #f8fafc !important;
+  background: #f8fafc !important;
+  border-color: rgba(99, 102, 241, 0.15) !important;
+  color: #111827 !important;
+}
+
+/* Ensure checkbox and other inputs are high-contrast light */
+.vivid-ledger input[type="checkbox"] {
+  background-color: #ffffff !important;
+  border-color: rgba(99, 102, 241, 0.3) !important;
+  accent-color: #4f46e5 !important;
+}
+
+/* Extracted list row elements */
+.vivid-ledger .bg-slate-950,
+.vivid-ledger .bg-slate-950\/80,
+.vivid-ledger div[class*="bg-slate-950"],
+.vivid-ledger select,
+.vivid-ledger textarea,
+.vivid-ledger input {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(99, 102, 241, 0.2) !important;
+  color: #111827 !important;
+}
+
+/* Preset badge selectors */
+.vivid-ledger .bg-slate-900,
+.vivid-ledger button[class*="bg-slate-900"] {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  color: #111827 !important;
+  border: 1px solid rgba(99, 102, 241, 0.16) !important;
+}
+
+.vivid-ledger button[class*="bg-slate-900"] *,
+.vivid-ledger button[class*="bg-slate-900"] span {
+  color: #111827 !important;
+}
+
+/* 5. Full Screen AI Coach Theme Matcher */
+/* Remove glowing ambient circular divs in full screen */
+.vivid-ledger div[class*="pointer-events-none overflow-hidden z-0"],
+.vivid-ledger div[class*="pointer-events-none overflow-hidden"] {
+  display: none !important;
+}
+
+/* Full Screen modal background override to theme background color */
+.vivid-ledger div[class*="fixed inset-0 z-\[999\]"] {
+  background-color: #f9f8f3 !important;
+  background: #f9f8f3 !important;
+  border: none !important;
+}
+
+/* Strip transparencies & backdrop-blur from Coach components when full screened */
+.vivid-ledger div[class*="bg-white/70"],
+.vivid-ledger div[class*="backdrop-blur-md"],
+.vivid-ledger div[class*="backdrop-blur"],
+.vivid-ledger div[class*="bg-\[\#F8FAFC\]\/70"],
+.vivid-ledger div[class*="bg-\[\#F8FAFC\]\/75"] {
+  background-color: #ffffff !important;
+  background: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  opacity: 1 !important;
+}
+
+/* Set coach inner elements borders */
+.vivid-ledger div[class*="fixed inset-0 z-\[999\]"] div {
+  border-color: rgba(99, 102, 241, 0.16) !important;
+}
+
+
