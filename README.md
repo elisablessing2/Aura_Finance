@@ -1,20 +1,69 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# AI Budget Tracker & Coach
 
-# Run and deploy your AI Studio app
+A full-stack Progressive Web App (PWA) for intelligent personal budgeting, commitment tracking, account management, and AI-powered financial coaching. Includes an ongoing Flutter migration path.
 
-This contains everything you need to run your app locally.
+## ✨ Features
 
-View your app in AI Studio: https://ai.studio/apps/fbc20313-85d0-493f-994a-d3a71f418c91
+* **Budget Dashboard:** Central overview of income, expenses, and spending targets (`BudgetDashboard.tsx`).
+* **Accounts Management:** Track balances and activity across multiple financial accounts (`AccountsPage.tsx`).
+* **Commitments & Recurring Bills:** Manage recurring obligations and fixed expenses (`CommitmentsMgr.tsx`).
+* **Matrix & Summary Views:** Detailed breakdowns and high-level financial summaries (`MatrixPage.tsx`, `SummaryPage.tsx`).
+* **Smart Tools & AI Coach:** AI-assisted financial insights and message rendering (`SmartTools.tsx`, `RenderMessageText.tsx`).
+* **Distribution & Settings:** Configure budget distribution rules, app preferences, premium themes, and trash recovery (`SettingsDistribution.tsx`, `SettingsConfig.tsx`, `PremiumThemeMgr.tsx`, `SettingsTrash.tsx`).
+* **PWA Support:** Installable web app with manifest, custom icon, and service worker (`public/manifest.json`, `public/sw.js`).
+* **Firebase Integration:** Configured with Firestore security rules and blueprint (`src/firebase.ts`, `firestore.rules`, `firebase-blueprint.json`).
+* **Flutter Migration:** Parallel mobile codebase featuring Gemini AI integration and a budget math engine (`flutter_migration/`).
 
-## Run Locally
+## 🛠️ Tech Stack
 
-**Prerequisites:**  Node.js
+* **Frontend:** React, TypeScript, Vite, CSS
+* **Backend:** Node.js / Express (`server.ts`)
+* **Database & Auth:** Firebase / Firestore
+* **Mobile (Migration):** Flutter / Dart, Gemini API
 
+## 📁 Project Structure
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+```text
+ai-budget-tracker-&-coach/
+├── flutter_migration/              # Flutter mobile app migration
+│   ├── MIGRATION.md
+│   └── lib/
+│       ├── main.dart
+│       ├── models/models.dart
+│       ├── services/gemini_service.dart
+│       └── utils/budget_math_engine.dart
+├── public/                         # PWA assets
+│   ├── icon.svg
+│   ├── manifest.json
+│   └── sw.js
+├── src/                            # React web application
+│   ├── components/
+│   │   ├── AccountsPage.tsx
+│   │   ├── BudgetDashboard.tsx
+│   │   ├── CommitmentsMgr.tsx
+│   │   ├── MatrixPage.tsx
+│   │   ├── PremiumThemeMgr.tsx
+│   │   ├── RenderMessageText.tsx
+│   │   ├── SettingsConfig.tsx
+│   │   ├── SettingsDistribution.tsx
+│   │   ├── SettingsTrash.tsx
+│   │   ├── SmartTools.tsx
+│   │   └── SummaryPage.tsx
+│   ├── App.tsx
+│   ├── firebase.ts
+│   ├── index.css
+│   ├── main.tsx
+│   └── types.ts
+├── .env.example                    # Environment variable template
+├── .gitignore
+├── firebase-applet-config.json
+├── firebase-blueprint.json
+├── firestore.rules
+├── index.html
+├── metadata.json
+├── package.json
+├── package-lock.json
+├── README.md
+├── server.ts                       # Backend server entry point
+├── tsconfig.json
+└── vite.config.ts
