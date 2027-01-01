@@ -67,3 +67,35 @@ ai-budget-tracker-&-coach/
 ├── server.ts                       # Backend server entry point
 ├── tsconfig.json
 └── vite.config.ts
+
+## 🚀 Getting Started
+
+### Prerequisites
+* Node.js (v18+ recommended)
+* npm
+* Firebase project (for Firestore & Auth)
+* Flutter SDK (optional, only for `flutter_migration/`)
+
+### Installation
+
+1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
+
+2. **Configure environment variables:**
+   Copy `.env.example` to `.env` and fill in your API keys and Firebase credentials.
+   ```bash
+   cp .env.example .env
+   ```
+
+3. **Run the development server:**
+   Check `package.json` for your exact scripts (typically):
+   ```bash
+   npm run dev
+   ```
+
+4. **Build for production:**
+   ```bash
+   npm run build
+   ```
